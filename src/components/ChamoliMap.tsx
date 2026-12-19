@@ -9,8 +9,9 @@ import {
   useMapEvents,
 } from 'react-leaflet';
 import type { GeoJsonObject } from 'geojson';
+import { Crosshair, RotateCcw } from 'lucide-react';
 import { RiskTier } from '../types/corridor';
-import type { GsiFeature } from './DatasetSummaryBar';
+import type { GsiFeature } from './GsiSlideSearch';
 
 export const TIER_COLORS: Record<RiskTier, string> = {
   VERY_LOW: '#38BDF8',
@@ -41,7 +42,7 @@ const MapFocusController: React.FC<{
 
   useEffect(() => {
     if (focusRequest) {
-      map.flyTo([focusRequest.lat, focusRequest.lng], focusRequest.zoom, { duration: 0.7 });
+      map.flyTo([focusRequest.lat, focusRequest.lng], focusRequest.zoom, { duration: 0.65 });
     }
   }, [focusRequest, map]);
 
@@ -68,7 +69,6 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
 }) => {
   const [basemap, setBasemap] = useState<'dark' | 'satellite' | 'street'>('dark');
   const [showSusceptibility, setShowSusceptibility] = useState<boolean>(true);
-  const [susceptibilityOpacity, setSusceptibilityOpacity] = useState<number>(0.8);
   const [showGsiInventory, setShowGsiInventory] = useState<boolean>(true);
   const [chamoliBoundary, setChamoliBoundary] = useState<GeoJsonObject | null>(null);
   const [resetTarget, setResetTarget] = useState<{
@@ -81,17 +81,17 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
   const BASEMAP_CONFIGS = {
     dark: {
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+      attribution: 'Tiles &copy; Esri',
       label: 'Dark',
     },
     satellite: {
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      attribution: 'Tiles &copy; Esri &mdash; Earthstar Geographics',
+      attribution: 'Tiles &copy; Esri',
       label: 'Satellite',
     },
     street: {
       url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      attribution: '&copy; OpenStreetMap contributors',
+      attribution: '&copy; OpenStreetMap',
       label: 'Street',
     },
   };
@@ -113,13 +113,62 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
 
   return (
     <div
-      className="relative w-full h-full min-h-[520px] bg-app rounded-xl overflow-hidden"
+      className="relative w-full h-full min-h-[420px] bg-app overflow-hidden"
       role="application"
       aria-label="Chamoli District Landslide Susceptibility Map"
     >
-      {/* Map controls */}
-      <div className="absolute top-4 right-4 z-[1000] flex flex-wrap items-center justify-end gap-2 text-xs">
+      {/* Floating top-right toolbar */}
+      <div className="absolute top-3 right-3 z-[1000] flex flex-wrap items-center justify-end gap-2 text-xs max-w-[calc(100%-64px)]">
+        {/* Layer toggles */}
+        <div className="flex items-center gap-3 bg-card/92 backdrop-blur-md border border-stroke-strong px-2.5 h-8 rounded-md shadow-overlay">
+          <label className="flex items-center gap-1.5 cursor-pointer text-primary text-[11px] font-medium select-none">
+            <input
+              type="checkbox"
+              checked={showSusceptibility}
+              onChange={(e) => setShowSusceptibility(e.target.checked)}
+              className="accent-sky-focus rounded"
+            />
+            <span>RF layer</span>
+          </label>
+          <span className="h-3.5 w-px bg-stroke" aria-hidden="true" />
+          <label className="flex items-center gap-1.5 cursor-pointer text-primary text-[11px] font-medium select-none">
+            <input
+              type="checkbox"
+              checked={showGsiInventory}
+              onChange={(e) => setShowGsiInventory(e.target.checked)}
+              className="accent-sky-focus rounded"
+            />
+            <span>
+              GSI <span className="hidden sm:inline text-muted font-mono">({gsiFeatures.length})</span>
+            </span>
+          </label>
+        </div>
+
+        {/* Basemap segmented control */}
+        <div
+          className="flex items-center bg-card/92 backdrop-blur-md border border-stroke-strong p-0.5 h-8 rounded-md shadow-overlay"
+          role="group"
+          aria-label="Basemap style"
+        >
+          {(['dark', 'satellite', 'street'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              onClick={() => setBasemap(mode)}
+              className={`px-2 h-full rounded-[4px] text-[11px] font-medium transition-colors focus:outline-none focus:ring-1 focus:ring-sky-focus ${
+                basemap === mode
+                  ? 'bg-elevated text-primary border border-stroke-strong'
+                  : 'text-secondary hover:text-primary border border-transparent'
+              }`}
+            >
+              {BASEMAP_CONFIGS[mode].label}
+            </button>
+          ))}
+        </div>
+
+        {/* Reset view */}
         <button
+          type="button"
           onClick={() =>
             setResetTarget((prev) => ({
               lat: CHAMOLI_CENTER[0],
@@ -128,67 +177,27 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
               seq: (prev?.seq ?? 0) + 1,
             }))
           }
-          className="px-2.5 py-1.5 rounded-lg bg-card border border-stroke text-secondary hover:text-primary hover:bg-elevated transition-colors shadow-card"
+          className="h-8 px-2.5 inline-flex items-center gap-1.5 rounded-md bg-card/92 backdrop-blur-md border border-stroke-strong text-[11px] font-medium text-secondary hover:text-primary hover:bg-elevated transition-colors shadow-overlay focus:outline-none focus:ring-2 focus:ring-sky-focus"
           title="Reset view to Chamoli District"
+          aria-label="Reset map view"
         >
-          Reset view
+          <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
+          <span className="hidden sm:inline">Reset</span>
         </button>
-
-        <div className="flex items-center gap-3 bg-card border border-stroke px-2.5 py-1.5 rounded-lg shadow-card">
-          <label className="flex items-center gap-2 cursor-pointer text-primary">
-            <input
-              type="checkbox"
-              checked={showSusceptibility}
-              onChange={(e) => setShowSusceptibility(e.target.checked)}
-              className="accent-sky-focus"
-            />
-            <span>RF susceptibility</span>
-          </label>
-          {showSusceptibility && (
-            <input
-              type="range"
-              min={0.2}
-              max={1}
-              step={0.05}
-              value={susceptibilityOpacity}
-              onChange={(e) => setSusceptibilityOpacity(parseFloat(e.target.value))}
-              aria-label="Susceptibility layer opacity"
-              className="w-16 accent-sky-focus cursor-pointer"
-            />
-          )}
-          <label className="flex items-center gap-2 cursor-pointer text-primary pl-2 border-l border-stroke">
-            <input
-              type="checkbox"
-              checked={showGsiInventory}
-              onChange={(e) => setShowGsiInventory(e.target.checked)}
-              className="accent-sky-focus"
-            />
-            <span>GSI slides ({gsiFeatures.length})</span>
-          </label>
-        </div>
-
-        <div className="flex items-center gap-1 bg-card border border-stroke p-1 rounded-lg shadow-card">
-          {(['dark', 'satellite', 'street'] as const).map((mode) => (
-            <button
-              key={mode}
-              onClick={() => setBasemap(mode)}
-              className={`px-2.5 py-1 rounded-md transition-colors ${
-                basemap === mode
-                  ? 'bg-elevated text-sky-focus font-medium'
-                  : 'text-secondary hover:text-primary hover:bg-elevated'
-              }`}
-            >
-              {BASEMAP_CONFIGS[mode].label}
-            </button>
-          ))}
-        </div>
       </div>
+
+      {/* Subtle click hint (disappears after first selection) */}
+      {!clickedPos && (
+        <div className="pointer-events-none absolute bottom-3 right-3 z-[999] hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-card/90 backdrop-blur-md border border-stroke text-[11px] text-secondary shadow-overlay">
+          <Crosshair className="w-3.5 h-3.5 text-sky-focus" strokeWidth={1.75} aria-hidden="true" />
+          <span>Click any pixel or GSI marker to inspect</span>
+        </div>
+      )}
 
       <MapContainer
         center={CHAMOLI_CENTER}
         zoom={9}
         className="w-full h-full"
-        style={{ height: '100%', minHeight: '520px', width: '100%' }}
         zoomControl={true}
         attributionControl={true}
       >
@@ -210,9 +219,9 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
             maxZoom={17}
             minNativeZoom={8}
             maxNativeZoom={13}
-            opacity={susceptibilityOpacity}
+            opacity={0.8}
             zIndex={400}
-            attribution="LRSS · Chamoli RF Susceptibility (EPSG:32644 → 3857)"
+            attribution="LRSS Chamoli RF"
           />
         )}
 
@@ -222,7 +231,7 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
             style={{
               color: '#38BDF8',
               weight: 1.5,
-              opacity: 0.75,
+              opacity: 0.8,
               fillOpacity: 0,
               dashArray: '4, 4',
             }}
@@ -235,7 +244,8 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
             const slideName = String(feat.properties['SLIDE NAME'] ?? '').trim();
             const road = String(feat.properties['NH/SH LOCATION'] ?? '').trim();
             const material = String(feat.properties['MATERIAL INVOLVED'] ?? '').trim();
-            const label = slideName || String(feat.properties['SLIDE NO'] ?? `GSI Slide ${idx + 1}`);
+            const label =
+              slideName || String(feat.properties['SLIDE NO'] ?? `GSI Slide ${idx + 1}`);
 
             return (
               <CircleMarker
@@ -243,10 +253,10 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
                 center={[lat, lng]}
                 radius={3.5}
                 pathOptions={{
-                  color: '#0D0F12',
+                  color: '#090B0E',
                   weight: 1,
                   fillColor: '#FBBF24',
-                  fillOpacity: 0.88,
+                  fillOpacity: 0.9,
                 }}
                 eventHandlers={{
                   click: (e) => {
@@ -256,11 +266,10 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
                 }}
               >
                 <Tooltip direction="top" offset={[0, -4]}>
-                  <div className="font-mono text-[11px] space-y-0.5">
-                    <div className="font-medium text-primary">{label}</div>
-                    {road && <div className="text-muted">Road: {road}</div>}
-                    {material && <div className="text-muted">Material: {material}</div>}
-                    <div className="text-sky-focus">Click to inspect raster score</div>
+                  <div className="space-y-0.5">
+                    <div className="font-sans font-semibold text-primary text-[11px]">{label}</div>
+                    {road && <div className="text-secondary text-[10px]">{road}</div>}
+                    {material && <div className="text-muted text-[10px]">{material}</div>}
                   </div>
                 </Tooltip>
               </CircleMarker>
@@ -273,9 +282,9 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
             radius={7}
             pathOptions={{
               color: '#F3F4F6',
-              weight: 2,
-              fillColor: clickedTier ? TIER_COLORS[clickedTier] : '#6B7280',
-              fillOpacity: 0.95,
+              weight: 2.5,
+              fillColor: clickedTier ? TIER_COLORS[clickedTier] : '#6E7787',
+              fillOpacity: 1,
             }}
           />
         )}

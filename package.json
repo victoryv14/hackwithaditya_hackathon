@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/dev.mjs",
+    "dev:web": "vite",
+    "api": "python scripts/api/susceptibility_api.py",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test --experimental-strip-types src/utils/scoringEngine.test.ts"

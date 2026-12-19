@@ -1,19 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { Compass } from 'lucide-react';
 import { Header } from './components/Header';
 import { ChamoliMap } from './components/ChamoliMap';
 import { MapLegend } from './components/MapLegend';
-import { DatasetSummaryBar, GsiFeature } from './components/DatasetSummaryBar';
+import { AreaDistributionPanel } from './components/AreaDistributionPanel';
+import { GsiSlideSearch, GsiFeature } from './components/GsiSlideSearch';
+import { FeatureImportancePanel } from './components/FeatureImportancePanel';
 import {
   LocationInspectorDrawer,
   SusceptibilityQueryResult,
 } from './components/LocationInspectorDrawer';
-import { FeatureImportancePanel } from './components/FeatureImportancePanel';
 
-const API_BASE_URL = 'http://127.0.0.1:8000';
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
 export const App: React.FC = () => {
   const [gsiFeatures, setGsiFeatures] = useState<GsiFeature[]>([]);
+  const [apiStatus, setApiStatus] = useState<'unknown' | 'online' | 'offline'>('unknown');
+  const [railOpen, setRailOpen] = useState<boolean>(true);
   const [clickedPos, setClickedPos] = useState<[number, number] | null>(null);
   const [clickedLabel, setClickedLabel] = useState<string | null>(null);
   const [queryLoading, setQueryLoading] = useState<boolean>(false);
@@ -26,6 +28,37 @@ export const App: React.FC = () => {
     zoom: number;
     seq: number;
   } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const checkHealth = async (attempt: number) => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/health`);
+        if (!active) return;
+        if (res.ok) {
+          setApiStatus('online');
+          return;
+        }
+        setApiStatus('offline');
+      } catch {
+        if (!active) return;
+        // Retry briefly while the API warms up right after `npm run dev`
+        if (attempt < 6) {
+          timer = setTimeout(() => void checkHealth(attempt + 1), 1500);
+        } else {
+          setApiStatus('offline');
+        }
+      }
+    };
+
+    void checkHealth(0);
+    return () => {
+      active = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -57,8 +90,10 @@ export const App: React.FC = () => {
       if (!res.ok) throw new Error(`API returned ${res.status}`);
       const data: SusceptibilityQueryResult = await res.json();
       setQueryResult(data);
+      setApiStatus('online');
     } catch {
       setQueryError('Local query API offline');
+      setApiStatus('offline');
     } finally {
       setQueryLoading(false);
     }
@@ -75,33 +110,17 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app text-primary flex flex-col font-sans">
-      <Header gsiCount={gsiFeatures.length || 674} />
+    <div className="min-h-screen lg:h-screen lg:overflow-hidden bg-app text-primary flex flex-col font-sans">
+      <Header
+        gsiCount={gsiFeatures.length || 674}
+        apiStatus={apiStatus}
+        railOpen={railOpen}
+        onToggleRail={() => setRailOpen((prev) => !prev)}
+      />
 
-      <main className="flex-1 p-4 sm:p-6 flex flex-col gap-4 overflow-hidden">
-        <DatasetSummaryBar
-          gsiFeatures={gsiFeatures}
-          onSelectGsiLocation={handleSelectGsiLocation}
-        />
-
-        <div
-          className="bg-card border border-stroke rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs select-none"
-          role="status"
-        >
-          <div className="flex items-center gap-2">
-            <Compass className="w-4 h-4 text-secondary flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
-            <span className="text-muted">Dataset</span>
-            <span className="font-medium text-primary">
-              Chamoli District (3,470 × 4,442 · 8,308,476 valid pixels · 674 GSI records)
-            </span>
-          </div>
-          <span className="text-muted">
-            Click anywhere on the map or a GSI slide to inspect score and top-3 factors
-          </span>
-        </div>
-
-        {/* Map Viewport */}
-        <div className="relative flex-1 min-h-[520px] w-full rounded-xl overflow-hidden border border-stroke">
+      <main className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        {/* Primary Map Stage */}
+        <div className="relative flex-1 min-h-[460px] lg:min-h-0 bg-app">
           <ChamoliMap
             gsiFeatures={gsiFeatures}
             clickedPos={clickedPos}
@@ -112,22 +131,45 @@ export const App: React.FC = () => {
           <MapLegend />
         </div>
 
-        <FeatureImportancePanel />
+        {/* Side Intelligence Rail */}
+        {railOpen && (
+          <aside
+            className="w-full lg:w-[360px] flex-shrink-0 bg-card border-t lg:border-t-0 lg:border-l border-stroke overflow-y-auto divide-y divide-stroke"
+            aria-label="Chamoli susceptibility summary and tools"
+          >
+            <div className="p-4">
+              <AreaDistributionPanel />
+            </div>
 
-        <LocationInspectorDrawer
-          isOpen={drawerOpen}
-          clickedLabel={clickedLabel}
-          clickedPos={clickedPos}
-          loading={queryLoading}
-          error={queryError}
-          result={queryResult}
-          onClose={() => setDrawerOpen(false)}
-        />
+            <div className="p-4">
+              <GsiSlideSearch
+                gsiFeatures={gsiFeatures}
+                onSelectGsiLocation={handleSelectGsiLocation}
+              />
+            </div>
 
-        <footer className="text-center text-xs text-muted py-1 select-none">
-          LRSS · Chamoli District static terrain RF susceptibility (EPSG:32644) · Spatial test ROC-AUC 0.8979
-        </footer>
+            <div className="p-4">
+              <FeatureImportancePanel />
+            </div>
+
+            <footer className="p-4 text-[11px] text-muted leading-relaxed">
+              Static terrain susceptibility (0–1), not calibrated landslide probability. Rainfall
+              thresholds are not yet calibrated. 89 lithology polygons remain unmapped (shown
+              transparent).
+            </footer>
+          </aside>
+        )}
       </main>
+
+      <LocationInspectorDrawer
+        isOpen={drawerOpen}
+        clickedLabel={clickedLabel}
+        clickedPos={clickedPos}
+        loading={queryLoading}
+        error={queryError}
+        result={queryResult}
+        onClose={() => setDrawerOpen(false)}
+      />
     </div>
   );
 };

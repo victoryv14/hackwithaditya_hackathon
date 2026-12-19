@@ -1,55 +1,61 @@
-import React from 'react';
-import { Layers } from 'lucide-react';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronUp, Layers } from 'lucide-react';
 
 const CLASSES = [
-  { name: 'Very Low', range: '0.0–0.2', pct: '65.6%', color: '#38BDF8' },
-  { name: 'Low', range: '0.2–0.4', pct: '15.1%', color: '#2DD4BF' },
-  { name: 'Moderate', range: '0.4–0.6', pct: '4.1%', color: '#FBBF24' },
-  { name: 'High', range: '0.6–0.8', pct: '10.1%', color: '#FB923C' },
-  { name: 'Very High', range: '0.8–1.0', pct: '5.2%', color: '#F43F5E' },
+  { name: 'Very Low', range: '0.0–0.2', color: '#38BDF8' },
+  { name: 'Low', range: '0.2–0.4', color: '#2DD4BF' },
+  { name: 'Moderate', range: '0.4–0.6', color: '#FBBF24' },
+  { name: 'High', range: '0.6–0.8', color: '#FB923C' },
+  { name: 'Very High', range: '0.8–1.0', color: '#F43F5E' },
 ];
 
 export const MapLegend: React.FC = () => {
+  const [expanded, setExpanded] = useState(true);
+
   return (
     <div
-      className="absolute bottom-4 left-4 z-[1000] bg-card border border-stroke rounded-xl p-4 w-64 shadow-card text-xs select-none"
+      className="absolute bottom-3 left-3 z-[1000] bg-card/92 backdrop-blur-md border border-stroke-strong rounded-lg shadow-overlay text-xs select-none w-[212px]"
       role="region"
-      aria-label="Susceptibility Class Legend"
+      aria-label="Susceptibility class legend"
     >
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-stroke">
-        <div className="flex items-center gap-2 font-medium text-primary">
-          <Layers className="w-4 h-4 text-secondary" strokeWidth={1.5} aria-hidden="true" />
-          <span>Susceptibility classes</span>
-        </div>
-        <span className="font-mono text-[11px] text-muted">0–1</span>
-      </div>
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        className="w-full px-3 py-2 flex items-center justify-between gap-2 text-primary hover:bg-elevated/60 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-sky-focus"
+        aria-expanded={expanded}
+      >
+        <span className="flex items-center gap-1.5 font-medium text-[11px]">
+          <Layers className="w-3.5 h-3.5 text-secondary" strokeWidth={1.75} aria-hidden="true" />
+          Susceptibility (0–1)
+        </span>
+        {expanded ? (
+          <ChevronDown className="w-3.5 h-3.5 text-muted" strokeWidth={1.75} />
+        ) : (
+          <ChevronUp className="w-3.5 h-3.5 text-muted" strokeWidth={1.75} />
+        )}
+      </button>
 
-      <div className="space-y-1.5" role="list">
-        {CLASSES.map(({ name, range, pct, color }) => (
-          <div
-            key={name}
-            className="flex items-center justify-between px-1 py-0.5"
-            role="listitem"
-          >
-            <div className="flex items-center gap-2">
-              <span
-                className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
-                style={{ backgroundColor: color }}
-                aria-hidden="true"
-              />
-              <span className="text-primary">{name}</span>
+      {expanded && (
+        <div className="px-3 pb-2.5 pt-1 border-t border-stroke space-y-1">
+          {CLASSES.map(({ name, range, color }) => (
+            <div key={name} className="flex items-center justify-between text-[11px]">
+              <span className="flex items-center gap-2 text-primary">
+                <span
+                  className="w-2.5 h-2.5 rounded-[2px] flex-shrink-0"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                {name}
+              </span>
+              <span className="font-mono tabular-nums text-muted">{range}</span>
             </div>
-            <div className="flex items-center gap-2 font-mono tabular-nums text-[11px] text-muted">
-              <span>{range}</span>
-              <span className="text-secondary w-10 text-right">{pct}</span>
-            </div>
+          ))}
+          <div className="pt-1.5 mt-1 border-t border-stroke flex items-center gap-2 text-[10px] text-muted">
+            <span className="w-2 h-2 rounded-full bg-tier-moderate flex-shrink-0" aria-hidden="true" />
+            <span>GSI slide record</span>
           </div>
-        ))}
-      </div>
-
-      <p className="mt-3 pt-2 border-t border-stroke text-[11px] text-muted leading-snug">
-        Static RF scores (not calibrated probabilities). NoData and unmapped areas remain transparent.
-      </p>
+        </div>
+      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { X, MapPin, Mountain, Layers, Compass, Droplets } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, MapPin, Terminal, X } from 'lucide-react';
 import { RiskTier } from '../types/corridor';
 import { TIER_COLORS } from './ChamoliMap';
 
@@ -42,6 +42,16 @@ interface LocationInspectorDrawerProps {
   onClose: () => void;
 }
 
+const SCALE_SEGMENTS = [
+  { color: '#38BDF8', label: 'Very Low' },
+  { color: '#2DD4BF', label: 'Low' },
+  { color: '#FBBF24', label: 'Moderate' },
+  { color: '#FB923C', label: 'High' },
+  { color: '#F43F5E', label: 'Very High' },
+];
+
+const API_CMD = 'npm run api';
+
 export const LocationInspectorDrawer: React.FC<LocationInspectorDrawerProps> = ({
   isOpen,
   clickedLabel,
@@ -52,6 +62,8 @@ export const LocationInspectorDrawer: React.FC<LocationInspectorDrawerProps> = (
   onClose,
 }) => {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const [copiedCoords, setCopiedCoords] = useState(false);
+  const [copiedCmd, setCopiedCmd] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -65,187 +77,297 @@ export const LocationInspectorDrawer: React.FC<LocationInspectorDrawerProps> = (
 
   if (!isOpen || !clickedPos) return null;
 
-  const tierColor = result?.tier ? TIER_COLORS[result.tier] : '#6B7280';
+  const tierColor = result?.tier ? TIER_COLORS[result.tier] : '#6E7787';
+  const coordsText = `${clickedPos[0].toFixed(5)}, ${clickedPos[1].toFixed(5)}`;
+
+  const handleCopy = async (text: string, setter: (v: boolean) => void) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setter(true);
+      setTimeout(() => setter(false), 1600);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
+
+  const maxDelta = result?.top_factors?.length
+    ? Math.max(...result.top_factors.map((f) => Math.abs(f.delta)), 0.05)
+    : 0.05;
 
   return (
     <>
       <div
-        className="fixed inset-0 bg-black/50 z-[1050] lg:hidden"
+        className="fixed inset-0 bg-black/55 z-[1050] lg:hidden"
         onClick={onClose}
         aria-hidden="true"
       />
       <aside
-        className="fixed top-0 right-0 bottom-0 w-full sm:w-[400px] max-w-full bg-card border-l border-stroke z-[1100] shadow-drawer flex flex-col font-sans text-primary overflow-hidden"
+        className="fixed top-[52px] right-0 bottom-0 w-full sm:w-[376px] max-w-full bg-card border-l border-stroke-strong z-[1100] shadow-drawer flex flex-col font-sans text-primary overflow-hidden"
         role="dialog"
         aria-modal="true"
         aria-labelledby="location-inspector-title"
       >
         {/* Header */}
-        <div className="p-4 border-b border-stroke bg-app flex items-start justify-between gap-3 flex-shrink-0">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-mono tabular-nums text-secondary">
-              <MapPin className="w-3.5 h-3.5" strokeWidth={1.5} aria-hidden="true" />
+        <div className="px-4 py-3 border-b border-stroke bg-app flex items-start justify-between gap-3 flex-shrink-0">
+          <div className="min-w-0 space-y-1">
+            <h2
+              id="location-inspector-title"
+              className="text-sm font-semibold text-primary truncate"
+            >
+              {clickedLabel || 'Selected pixel'}
+            </h2>
+            <div className="flex items-center gap-1.5 text-[11px] font-mono tabular-nums text-secondary">
+              <MapPin className="w-3 h-3 text-muted flex-shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>
                 {clickedPos[0].toFixed(5)}°N, {clickedPos[1].toFixed(5)}°E
               </span>
+              <button
+                type="button"
+                onClick={() => void handleCopy(coordsText, setCopiedCoords)}
+                className="p-0.5 rounded text-muted hover:text-primary focus:outline-none focus:ring-1 focus:ring-sky-focus"
+                title="Copy coordinates"
+                aria-label="Copy coordinates"
+              >
+                {copiedCoords ? (
+                  <Check className="w-3 h-3 text-tier-low" strokeWidth={2} />
+                ) : (
+                  <Copy className="w-3 h-3" strokeWidth={1.75} />
+                )}
+              </button>
             </div>
-            <h2 id="location-inspector-title" className="text-sm font-semibold text-primary">
-              {clickedLabel || 'Selected Chamoli location'}
-            </h2>
           </div>
           <button
             ref={closeButtonRef}
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-muted hover:text-primary hover:bg-elevated border border-transparent hover:border-stroke transition-colors focus:outline-none focus:ring-2 focus:ring-sky-focus"
-            aria-label="Close location inspector"
+            className="p-1.5 rounded-md text-muted hover:text-primary hover:bg-elevated border border-transparent hover:border-stroke transition-colors focus:outline-none focus:ring-2 focus:ring-sky-focus"
+            aria-label="Close inspector"
           >
-            <X className="w-4 h-4" strokeWidth={1.5} />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        <div className="flex-1 overflow-y-auto divide-y divide-stroke text-xs">
           {loading && (
-            <div className="p-4 rounded-xl bg-app border border-stroke text-secondary">
-              Querying Chamoli susceptibility &amp; terrain rasters...
+            <div className="p-4 space-y-4" aria-busy="true" aria-label="Querying raster values">
+              <div className="space-y-2">
+                <div className="h-3 w-28 bg-elevated rounded animate-pulse" />
+                <div className="h-8 w-36 bg-elevated rounded animate-pulse" />
+                <div className="h-2 w-full bg-elevated rounded animate-pulse" />
+              </div>
+              <div className="space-y-2 pt-2">
+                <div className="h-3 w-40 bg-elevated rounded animate-pulse" />
+                <div className="h-10 w-full bg-elevated rounded animate-pulse" />
+                <div className="h-10 w-full bg-elevated rounded animate-pulse" />
+                <div className="h-10 w-full bg-elevated rounded animate-pulse" />
+              </div>
             </div>
           )}
 
           {error && (
-            <div className="p-4 rounded-xl bg-app border border-stroke space-y-1.5">
-              <div className="font-medium text-tier-high">Local query API offline</div>
-              <p className="text-muted leading-relaxed">
-                Start the raster query server in your terminal to inspect exact pixel values:
+            <div className="p-4 space-y-3">
+              <div className="flex items-center gap-2 text-tier-high font-medium">
+                <Terminal className="w-4 h-4 flex-shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Local query API is offline</span>
+              </div>
+              <p className="text-secondary leading-relaxed">
+                Start the Python raster server to inspect pixel scores and top-3 contributing factors:
               </p>
-              <code className="block p-2 rounded-md bg-card border border-stroke font-mono text-[11px] text-secondary break-all">
-                python scripts/api/susceptibility_api.py
-              </code>
+              <div className="flex items-center gap-2 p-2.5 rounded-md bg-app border border-stroke">
+                <code className="flex-1 font-mono text-[11px] text-primary break-all">
+                  {API_CMD}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy(API_CMD, setCopiedCmd)}
+                  className="p-1 rounded text-muted hover:text-primary hover:bg-elevated focus:outline-none focus:ring-1 focus:ring-sky-focus flex-shrink-0"
+                  aria-label="Copy start command"
+                  title="Copy command"
+                >
+                  {copiedCmd ? (
+                    <Check className="w-3.5 h-3.5 text-tier-low" strokeWidth={2} />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" strokeWidth={1.75} />
+                  )}
+                </button>
+              </div>
             </div>
           )}
 
           {!loading && result && result.status !== 'valid' && (
-            <div className="p-4 rounded-xl bg-app border border-stroke space-y-2">
-              <div className="font-medium text-primary">
-                {result.status === 'outside_bounds' ? 'Outside mapped district bounds' : 'NoData / unmapped area'}
+            <div className="p-4 space-y-2.5">
+              <div className="font-semibold text-primary text-sm">
+                {result.status === 'outside_bounds'
+                  ? 'Outside Chamoli raster bounds'
+                  : 'NoData / unmapped pixel'}
               </div>
-              <p className="text-muted leading-relaxed">{result.disclaimer}</p>
-              <div className="pt-2 border-t border-stroke font-mono tabular-nums text-[11px] text-muted">
-                UTM 44N: {result.x_32644.toFixed(1)} E, {result.y_32644.toFixed(1)} N
+              <p className="text-secondary leading-relaxed">{result.disclaimer}</p>
+              <div className="pt-2 font-mono tabular-nums text-[11px] text-muted">
+                UTM 44N: {result.x_32644.toFixed(0)} E, {result.y_32644.toFixed(0)} N
               </div>
             </div>
           )}
 
           {!loading && result && result.status === 'valid' && result.score !== null && result.tier && (
             <>
-              {/* Susceptibility Score Card */}
-              <div className="p-4 rounded-xl bg-app border border-stroke space-y-3">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-secondary">Static RF susceptibility</span>
+              {/* Score readout + 5-tier scale */}
+              <div className="p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                    RF susceptibility
+                  </span>
                   <span
-                    className="flex items-center gap-1.5 font-medium"
-                    style={{ color: tierColor }}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border font-medium text-[11px]"
+                    style={{
+                      color: tierColor,
+                      borderColor: `${tierColor}4D`,
+                      backgroundColor: `${tierColor}14`,
+                    }}
                   >
-                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tierColor }} />
+                    <span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: tierColor }}
+                      aria-hidden="true"
+                    />
                     {result.tier_label}
                   </span>
                 </div>
-                <div className="flex items-baseline justify-between">
-                  <span className="font-mono tabular-nums text-2xl font-semibold text-primary">
+
+                <div className="flex items-baseline justify-between gap-2">
+                  <div className="font-mono tabular-nums text-3xl font-semibold tracking-tight text-primary">
                     {result.score.toFixed(4)}
-                  </span>
-                  <span className="font-mono tabular-nums text-[11px] text-muted">
-                    UTM 44N: {result.x_32644.toFixed(0)}, {result.y_32644.toFixed(0)}
-                  </span>
+                  </div>
+                  <div className="font-mono tabular-nums text-[11px] text-muted text-right">
+                    <div>E {result.x_32644.toFixed(0)}</div>
+                    <div>N {result.y_32644.toFixed(0)}</div>
+                  </div>
                 </div>
-                <div className="h-2 w-full rounded-full bg-elevated overflow-hidden">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${Math.min(100, Math.max(2, result.score * 100))}%`,
-                      backgroundColor: tierColor,
-                    }}
-                  />
+
+                {/* Segmented 5-tier scale with position marker */}
+                <div className="space-y-1">
+                  <div className="relative h-2 flex gap-0.5 rounded-full overflow-hidden">
+                    {SCALE_SEGMENTS.map((seg) => (
+                      <div
+                        key={seg.label}
+                        className="flex-1 h-full opacity-80"
+                        style={{ backgroundColor: seg.color }}
+                      />
+                    ))}
+                    <div
+                      className="absolute top-0 bottom-0 w-1 bg-white shadow-[0_0_6px_rgba(0,0,0,0.9)] rounded-full -translate-x-1/2"
+                      style={{ left: `${Math.min(99, Math.max(1, result.score * 100))}%` }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="flex justify-between font-mono tabular-nums text-[10px] text-muted">
+                    <span>0.0</span>
+                    <span>0.2</span>
+                    <span>0.4</span>
+                    <span>0.6</span>
+                    <span>0.8</span>
+                    <span>1.0</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Top 3 Contributing Factors */}
+              {/* Top 3 contributing factors */}
               {result.top_factors && result.top_factors.length > 0 && (
-                <div className="p-4 rounded-xl bg-app border border-stroke space-y-2.5">
-                  <div className="font-medium text-primary">Top 3 contributing factors</div>
-                  <p className="text-[11px] text-muted leading-snug">
-                    Leave-one-out Random Forest sensitivity relative to Chamoli background median/mode.
-                  </p>
-                  <div className="space-y-2 pt-1">
-                    {result.top_factors.map((f, idx) => (
-                      <div
-                        key={f.key}
-                        className="flex items-center justify-between gap-2 py-1.5 border-t border-stroke first:border-t-0"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-primary font-medium truncate">
-                            {idx + 1}. {f.label}
+                <div className="p-4 space-y-3">
+                  <div>
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                      Top 3 contributing factors
+                    </h3>
+                    <p className="text-[11px] text-muted mt-0.5">
+                      Leave-one-out delta vs. Chamoli median/mode.
+                    </p>
+                  </div>
+                  <div className="space-y-2.5">
+                    {result.top_factors.map((f, idx) => {
+                      const isUp = f.delta >= 0;
+                      const pct = Math.min(100, (Math.abs(f.delta) / maxDelta) * 100);
+                      return (
+                        <div key={f.key} className="space-y-1">
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div className="min-w-0 flex items-baseline gap-1.5">
+                              <span className="font-mono text-[10px] text-muted">{idx + 1}.</span>
+                              <span className="text-primary font-medium truncate">{f.label}</span>
+                              <span className="font-mono tabular-nums text-[10px] text-muted truncate">
+                                ({f.value})
+                              </span>
+                            </div>
+                            <span
+                              className={`font-mono tabular-nums text-[11px] font-medium flex-shrink-0 ${
+                                isUp ? 'text-tier-high' : 'text-tier-veryLow'
+                              }`}
+                            >
+                              {isUp ? '+' : ''}
+                              {f.delta.toFixed(3)}
+                            </span>
                           </div>
-                          <div className="text-[11px] font-mono tabular-nums text-muted">
-                            {f.value}
+                          <div className="h-1.5 w-full rounded-full bg-app overflow-hidden">
+                            <div
+                              className={`h-full rounded-full ${
+                                isUp ? 'bg-tier-high' : 'bg-tier-veryLow'
+                              }`}
+                              style={{ width: `${Math.max(4, pct)}%` }}
+                            />
                           </div>
                         </div>
-                        <span
-                          className={`font-mono tabular-nums font-medium ${
-                            f.delta >= 0 ? 'text-tier-high' : 'text-tier-veryLow'
-                          }`}
-                        >
-                          {f.delta >= 0 ? '+' : ''}
-                          {f.delta.toFixed(3)}
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
 
-              {/* All 6 Aligned Terrain Predictors */}
-              <div className="p-4 rounded-xl bg-app border border-stroke space-y-2.5">
-                <div className="font-medium text-primary">Aligned terrain predictors (29.02 m grid)</div>
-                <div className="grid grid-cols-2 gap-2 pt-1 font-mono tabular-nums text-[11px]">
-                  <div className="p-2 rounded-lg bg-card border border-stroke">
-                    <div className="text-muted font-sans flex items-center gap-1">
-                      <Mountain className="w-3 h-3" strokeWidth={1.5} /> Elevation
-                    </div>
-                    <div className="text-primary font-medium mt-0.5">
+              {/* All 6 aligned terrain predictors */}
+              <div className="p-4 space-y-2.5">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                  Aligned predictors (29.02 m)
+                </h3>
+                <dl className="divide-y divide-stroke border-t border-b border-stroke">
+                  <div className="flex items-center justify-between py-1.5">
+                    <dt className="text-secondary">Elevation</dt>
+                    <dd className="font-mono tabular-nums text-primary font-medium">
                       {result.predictors.elevation_m != null ? `${result.predictors.elevation_m} m` : '—'}
-                    </div>
+                    </dd>
                   </div>
-                  <div className="p-2 rounded-lg bg-card border border-stroke">
-                    <div className="text-muted font-sans flex items-center gap-1">
-                      <Compass className="w-3 h-3" strokeWidth={1.5} /> Slope / Aspect
-                    </div>
-                    <div className="text-primary font-medium mt-0.5">
-                      {result.predictors.slope_deg != null ? `${result.predictors.slope_deg}°` : '—'} /{' '}
+                  <div className="flex items-center justify-between py-1.5">
+                    <dt className="text-secondary">Slope angle</dt>
+                    <dd className="font-mono tabular-nums text-primary font-medium">
+                      {result.predictors.slope_deg != null ? `${result.predictors.slope_deg}°` : '—'}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between py-1.5">
+                    <dt className="text-secondary">Slope aspect</dt>
+                    <dd className="font-mono tabular-nums text-primary font-medium">
                       {result.predictors.aspect_deg != null ? `${result.predictors.aspect_deg}°` : '—'}
-                    </div>
+                    </dd>
                   </div>
-                  <div className="p-2 rounded-lg bg-card border border-stroke">
-                    <div className="text-muted font-sans flex items-center gap-1">
-                      <Droplets className="w-3 h-3" strokeWidth={1.5} /> Drainage dist.
-                    </div>
-                    <div className="text-primary font-medium mt-0.5">
+                  <div className="flex items-center justify-between py-1.5">
+                    <dt className="text-secondary">Distance to drainage</dt>
+                    <dd className="font-mono tabular-nums text-primary font-medium">
                       {result.predictors.drainage_dist_m != null ? `${result.predictors.drainage_dist_m} m` : '—'}
-                    </div>
+                    </dd>
                   </div>
-                  <div className="p-2 rounded-lg bg-card border border-stroke">
-                    <div className="text-muted font-sans flex items-center gap-1">
-                      <Layers className="w-3 h-3" strokeWidth={1.5} /> Lithology / LC
-                    </div>
-                    <div className="text-primary font-medium mt-0.5">
-                      ID {result.predictors.lithology_id ?? '—'} · LC {result.predictors.landcover_code ?? '—'}
-                    </div>
+                  <div className="flex items-center justify-between py-1.5">
+                    <dt className="text-secondary">Lithology ID</dt>
+                    <dd className="font-mono tabular-nums text-primary font-medium">
+                      {result.predictors.lithology_id ?? '—'}
+                    </dd>
                   </div>
-                </div>
+                  <div className="flex items-center justify-between py-1.5">
+                    <dt className="text-secondary">Land cover code</dt>
+                    <dd className="font-mono tabular-nums text-primary font-medium">
+                      {result.predictors.landcover_code ?? '—'}
+                    </dd>
+                  </div>
+                </dl>
               </div>
 
-              <p className="text-[11px] text-muted leading-relaxed">
-                {result.disclaimer} Background samples are not verified landslide-free locations; 89 lithology polygons remain unmapped.
-              </p>
+              <div className="p-4 text-[11px] text-muted leading-relaxed">
+                {result.disclaimer} Background samples (673) are not verified landslide-free points; 89 lithology polygons remain unmapped.
+              </div>
             </>
           )}
         </div>
