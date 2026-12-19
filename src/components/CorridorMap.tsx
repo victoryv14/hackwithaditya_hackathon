@@ -50,7 +50,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
     dark: {
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
       attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
-      label: 'Dark Tactical'
+      label: 'Dark'
     },
     satellite: {
       url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
@@ -75,7 +75,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
       role="application"
       aria-label="NH-7 Corridor Risk Map Viewport"
     >
-      {/* 100% Free Basemap Selector (Zero API Key Required) */}
+      {/* Basemap selector */}
       <div className="absolute top-3 right-3 z-[1000] flex items-center gap-1 bg-card/95 backdrop-blur-md border border-stroke p-1 rounded-md shadow-card font-mono text-[11px]">
         {(['dark', 'satellite', 'street'] as const).map((mode) => (
           <button
@@ -110,7 +110,7 @@ export const CorridorMap: React.FC<CorridorMapProps> = ({
           maxZoom={17}
         />
 
-        {/* Render each segment as a high-visibility tactical polyline */}
+        {/* Render each segment polyline */}
         {filteredSegments.map((segment) => {
           const isSelected = selectedSegment?.id === segment.id;
           const color = TIER_COLORS[segment.tier];

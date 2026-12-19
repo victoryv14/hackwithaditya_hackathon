@@ -20,21 +20,21 @@ const PRESETS: { id: ScenarioPreset; label: string; rainfall: number; icon: Reac
     label: 'Dry Season',
     rainfall: 20,
     icon: Sun,
-    description: '20 mm — Routine monitoring; low hazard corridor-wide',
+    description: '20 mm: routine monitoring, low hazard across the corridor',
   },
   {
     id: 'MONSOON_SURGE',
     label: 'Monsoon Surge',
     rainfall: 85,
     icon: CloudRain,
-    description: '85 mm — Elevated alerts at Byasi & Totam gorges',
+    description: '85 mm: elevated alerts near Byasi and Totam',
   },
   {
     id: 'CLOUDBURST',
     label: 'Km 58.2 Cloudburst',
     rainfall: 145,
     icon: CloudLightning,
-    description: '145 mm — Critical emergency tipping point at Sirobagarh',
+    description: '145 mm: Sirobagarh crosses the critical threshold',
   },
 ];
 
@@ -64,14 +64,14 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
           <div className="flex items-center justify-between gap-2 mb-2 font-mono text-xs">
             <div className="flex items-center gap-2">
               <CloudRain className="w-4 h-4 text-sky-400" aria-hidden="true" />
-              <span className="text-muted font-medium">LIVE 48H PRECIPITATION TRIGGER:</span>
+              <span className="text-muted font-medium">48h rainfall:</span>
             </div>
             <div className="flex items-center gap-2">
               <span className="text-xl font-bold font-mono text-sky-400 px-2 py-0.5 rounded bg-sky-950/60 border border-sky-800">
                 {rainfall48hMm} <span className="text-xs text-muted font-normal">mm</span>
               </span>
               <span className="text-[10px] text-muted hidden sm:inline">
-                ({rainfall48hMm >= 120 ? 'Tipping Threshold Breached' : 'Within Normal Range'})
+                ({rainfall48hMm >= 120 ? 'Above 120 mm threshold' : 'Below 120 mm threshold'})
               </span>
             </div>
           </div>
@@ -107,7 +107,7 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
         {/* 1-Click Scenario Presets */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 border-t lg:border-t-0 lg:border-l border-stroke pt-3 lg:pt-0 lg:pl-4">
           <div className="text-xs font-mono text-muted uppercase tracking-wider hidden sm:block">
-            PRESETS:
+            Presets:
           </div>
           <div className="grid grid-cols-3 sm:flex items-center gap-2">
             {PRESETS.map((preset) => {

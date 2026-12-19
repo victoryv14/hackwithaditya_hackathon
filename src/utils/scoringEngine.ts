@@ -219,15 +219,15 @@ export function generateDrivers(
       status: slopeStatus,
     },
     {
-      label: 'Historical Landslide Scars',
-      value: `${historicalEventsCount} catastrophic blockage${historicalEventsCount === 1 ? '' : 's'} recorded`,
+      label: 'Past landslides',
+      value: `${historicalEventsCount} blockage${historicalEventsCount === 1 ? '' : 's'} recorded`,
       threshold: '>= 2 recurring events',
       status: historicalEventsCount >= 2 ? 'CRITICAL' : historicalEventsCount === 1 ? 'ELEVATED' : 'NORMAL',
     },
     {
-      label: 'Transit Bottleneck Vulnerability',
-      value: `${transitTrafficVph} vph; no alternate bypass within ${bypassDistanceKm} km`,
-      threshold: 'Primary Highway Lifeline (> 700 vph)',
+      label: 'Traffic and detour',
+      value: `${transitTrafficVph} vph; nearest bypass ${bypassDistanceKm} km away`,
+      threshold: 'Primary corridor (> 700 vph)',
       status: trafficStatus === 'CRITICAL' || isolationStatus === 'CRITICAL' ? 'CRITICAL' : 'ELEVATED',
     },
   ];
@@ -246,25 +246,25 @@ export function generateSOPActions(
       return [
         {
           audience: 'POLICE',
-          text: `EMERGENCY CLOSURE: Halt all uphill commercial and pilgrim traffic at Checkpost prior to ${segmentName} (Km ${chainageStart.toFixed(1)}). Divert passenger light vehicles to designated bypass.`,
+          text: `Halt uphill commercial and pilgrim traffic at the checkpost before ${segmentName} (Km ${chainageStart.toFixed(1)}). Divert light vehicles to the bypass.`,
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'PWD_BRO',
-          text: `TACTICAL MOBILIZATION: Pre-position heavy wheel-loader and excavator squad on immediate standby near Km ${chainageStart.toFixed(1)}. Clear drainage culvert chutes.`,
+          text: `Stage a wheel-loader and excavator near Km ${chainageStart.toFixed(1)} and clear the drainage culverts.`,
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'DISTRICT_MAGISTRATE',
-          text: `PUBLIC SAFETY ALERT: Broadcast SACHET / CAP Red Emergency SMS alert to local panchayats and transiting mobile subscribers in corridor sector.`,
+          text: 'Send a SACHET / CAP red SMS alert to local panchayats and mobile subscribers in this sector.',
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'PUBLIC',
-          text: `ROAD CLOSED at Km ${chainageStart.toFixed(1)} due to imminent slope failure. Do not proceed. Head to nearest certified relief shelter.`,
+          text: `Road closed at Km ${chainageStart.toFixed(1)} due to slope failure risk. Turn back or move to the nearest relief shelter.`,
           is_dispatched: false,
           dispatched_at: null,
         },
@@ -273,25 +273,25 @@ export function generateSOPActions(
       return [
         {
           audience: 'POLICE',
-          text: `TACTICAL CONVOYING: Enforce single-lane regulated convoy traffic across Km ${chainageStart.toFixed(1)}. Restrict multi-axle freight vehicles.`,
+          text: `Run single-lane convoy traffic across Km ${chainageStart.toFixed(1)}. Hold multi-axle freight vehicles.`,
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'PWD_BRO',
-          text: `EQUIPMENT STANDBY: Stage JCB machine at nearest highway maintenance depot. Monitor active rockfall chutes.`,
+          text: 'Keep a JCB on standby at the nearest maintenance depot and watch active rockfall chutes.',
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'DISTRICT_MAGISTRATE',
-          text: `ADVISORY NOTICE: Issue Yellow Alert bulletin via DDMA portal and highway VMS display boards.`,
+          text: 'Post a yellow alert on the DDMA portal and highway VMS boards.',
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'PUBLIC',
-          text: `Caution advised between Km ${chainageStart.toFixed(1)} and Km ${(chainageStart + 0.5).toFixed(1)}. Avoid night transit and watch for shooting stones.`,
+          text: `Drive with caution between Km ${chainageStart.toFixed(1)} and Km ${(chainageStart + 0.5).toFixed(1)}. Avoid night travel and watch for falling stones.`,
           is_dispatched: false,
           dispatched_at: null,
         },
@@ -300,25 +300,25 @@ export function generateSOPActions(
       return [
         {
           audience: 'POLICE',
-          text: `Maintain regular patrol along Km ${chainageStart.toFixed(1)}. Report any gravel/rock fragments on carriageway.`,
+          text: `Keep regular patrols along Km ${chainageStart.toFixed(1)} and report gravel or rock debris on the road.`,
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'PWD_BRO',
-          text: `Drainage patrol squad to inspect catch-pits and clear hillside drains of loose debris.`,
+          text: 'Send a drainage crew to inspect catch-pits and clear hillside drains.',
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'DISTRICT_MAGISTRATE',
-          text: `Maintain internal watch status at DEOC. Log precipitation telemetry every 3 hours.`,
+          text: 'Keep watch status at DEOC and log rainfall every 3 hours.',
           is_dispatched: false,
           dispatched_at: null,
         },
         {
           audience: 'PUBLIC',
-          text: `Corridor open with caution. Drive within speed limits and observe roadside warning signage.`,
+          text: 'Road open. Keep within speed limits and follow warning signs.',
           is_dispatched: false,
           dispatched_at: null,
         },

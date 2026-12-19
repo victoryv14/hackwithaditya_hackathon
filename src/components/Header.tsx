@@ -27,9 +27,9 @@ export const Header: React.FC<HeaderProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-base font-bold tracking-tight text-primary flex items-center gap-2">
-              <span>LRSS COMMAND CENTER</span>
+              <span>LRSS Dashboard</span>
               <span className="text-xs px-2 py-0.5 rounded bg-sky-950/80 border border-sky-800 text-sky-400 font-mono font-medium">
-                NH-7 PILOT
+                NH-7 Pilot
               </span>
             </h1>
           </div>
@@ -46,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-elevated border border-stroke text-xs font-mono">
           <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
           <Radio className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-          <span className="text-emerald-400 font-semibold">DEOC ACTIVE</span>
+          <span className="text-emerald-400 font-semibold">DEOC Sim</span>
         </div>
 
         {/* Corridor Health Stat Pills */}
@@ -95,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Quick Action Info */}
         <div className="hidden lg:flex items-center text-xs text-muted font-mono pl-2 border-l border-stroke">
           <Activity className="w-3.5 h-3.5 mr-1 text-sky-400" />
-          <span>35 Segments Monitored</span>
+          <span>{segments.length} segments</span>
         </div>
       </div>
     </header>

@@ -114,7 +114,7 @@ export const ExplainWhyDrawer: React.FC<ExplainWhyDrawerProps> = ({
         {/* Scrollable Content Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           
-          {/* Transparent Operational Risk Summary Banner */}
+          {/* Operational Risk Summary Banner */}
           <div 
             className="rounded-lg p-3.5 border font-mono flex items-center justify-between"
             style={{
@@ -124,7 +124,7 @@ export const ExplainWhyDrawer: React.FC<ExplainWhyDrawerProps> = ({
           >
             <div>
               <div className="text-[11px] uppercase tracking-wider text-muted font-bold">
-                Operational Risk Index
+                Risk score
               </div>
               <div className="text-2xl font-bold flex items-baseline gap-1" style={{ color: tierColor }}>
                 <span>{segment.score}</span>
@@ -132,12 +132,12 @@ export const ExplainWhyDrawer: React.FC<ExplainWhyDrawerProps> = ({
               </div>
               <div className="text-[11px] text-muted mt-0.5">
                 {segment.tier === 'VERY_HIGH'
-                  ? 'CRITICAL: Immediate Road Closure Recommended'
+                  ? 'Road closure recommended'
                   : segment.tier === 'HIGH'
-                  ? 'ALERT: Tactical Convoy & Machinery Standby'
+                  ? 'Regulated convoy and machinery on standby'
                   : segment.tier === 'MODERATE'
-                  ? 'WATCH: Chronic Trouble Spot Pre-activation'
-                  : 'ROUTINE: Normal Mountain Highway Conditions'}
+                  ? 'Monitor drainage and loose rock'
+                  : 'Normal driving conditions'}
               </div>
             </div>
 
@@ -154,42 +154,42 @@ export const ExplainWhyDrawer: React.FC<ExplainWhyDrawerProps> = ({
             </div>
           </div>
 
-          {/* Mathematical Decomposition (H & C Scores) */}
+          {/* Score Breakdown (H & C Scores) */}
           <div>
             <div className="flex items-center justify-between text-xs font-mono text-muted mb-2 font-semibold">
               <span className="flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-sky-400" />
-                MATHEMATICAL SCORE DECOMPOSITION
+                SCORE BREAKDOWN
               </span>
-              <span>Section 2.3 PRD</span>
+              <span>PRD Section 2.3</span>
             </div>
 
             <div className="space-y-2">
               <ScoreGauge
-                label="Dynamic Hazard Index (H)"
+                label="Hazard (H)"
                 score={segment.hazard}
                 tier={segment.tier}
-                subtext="Fragility × Live Trigger Multiplier"
+                subtext="Susceptibility and history × rainfall factor"
                 formulaNote="H = (ws·S + wh·H_hist) × Φ(T)"
               />
               <ScoreGauge
-                label="Consequence Impact Index (C)"
+                label="Consequence (C)"
                 score={segment.consequence}
                 tier={segment.tier}
-                subtext="Lifeline Traffic + Isolation Vulnerability"
+                subtext="Population, traffic, and detour distance"
                 formulaNote="C = min(100, wp·E_pop + wi·E_infra + wv·V_iso)"
               />
             </div>
           </div>
 
-          {/* Diagnostic Risk Drivers (Explain Why Section) */}
+          {/* Risk Drivers */}
           <div>
             <div className="flex items-center justify-between text-xs font-mono text-muted mb-2 font-semibold">
               <span className="flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-sky-400" />
-                EXPLAIN WHY: DIAGNOSTIC DRIVERS
+                RISK DRIVERS
               </span>
-              <span>4 Factors Evaluated</span>
+              <span>4 factors</span>
             </div>
 
             <div className="space-y-2">
@@ -229,14 +229,14 @@ export const ExplainWhyDrawer: React.FC<ExplainWhyDrawerProps> = ({
             </div>
           </div>
 
-          {/* Prescriptive Agency SOP Action Directives */}
+          {/* Agency SOP Actions */}
           <div>
             <div className="flex items-center justify-between text-xs font-mono text-muted mb-2 font-semibold">
               <span className="flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5 text-sky-400" />
-                PRIORITY AGENCY SOP ACTIONS
+                AGENCY ACTIONS
               </span>
-              <span>SOP Dispatch Ready</span>
+              <span>By agency</span>
             </div>
 
             <div className="space-y-2">
@@ -266,7 +266,6 @@ export const ExplainWhyDrawer: React.FC<ExplainWhyDrawerProps> = ({
                       >
                         {action.audience.replace('_', ' ')}
                       </span>
-                      <span className="text-[10px] font-mono text-muted">Direct Order</span>
                     </div>
 
                     <p className="text-slate-200 text-xs leading-relaxed">{action.text}</p>
@@ -278,14 +277,13 @@ export const ExplainWhyDrawer: React.FC<ExplainWhyDrawerProps> = ({
 
         </div>
 
-        {/* Tactical Footer */}
         <div className="p-3 bg-[#0B0F19] border-t border-stroke flex items-center justify-between text-xs font-mono text-muted flex-shrink-0">
-          <span>DEOC NH-7 Incident Console</span>
+          <span>NH-7 · DEOC view</span>
           <button
             onClick={onClose}
             className="px-3 py-1.5 rounded bg-[#1F2937] hover:bg-stroke text-primary transition-all text-xs border border-stroke"
           >
-            Close Inspector
+            Close
           </button>
         </div>
       </aside>

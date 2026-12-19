@@ -12,11 +12,11 @@ export const MapLegend: React.FC<MapLegendProps> = ({
   onSelectTierFilter,
 }) => {
   const tiers: { tier: RiskTier; name: string; score: string; color: string; desc: string; roman: string }[] = [
-    { tier: 'VERY_LOW', roman: 'I', name: 'Very Low', score: '0–20', color: '#38BDF8', desc: 'Routine Conditions' },
-    { tier: 'LOW', roman: 'II', name: 'Low', score: '21–40', color: '#2DD4BF', desc: 'Advisory State' },
-    { tier: 'MODERATE', roman: 'III', name: 'Moderate', score: '41–60', color: '#FBBF24', desc: 'Pre-Activation' },
-    { tier: 'HIGH', roman: 'IV', name: 'High', score: '61–80', color: '#FB923C', desc: 'Tactical Alert' },
-    { tier: 'VERY_HIGH', roman: 'V', name: 'Very High', score: '81–100', color: '#F43F5E', desc: 'Emergency Action' },
+    { tier: 'VERY_LOW', roman: 'I', name: 'Very Low', score: '0–20', color: '#38BDF8', desc: 'Routine' },
+    { tier: 'LOW', roman: 'II', name: 'Low', score: '21–40', color: '#2DD4BF', desc: 'Advisory' },
+    { tier: 'MODERATE', roman: 'III', name: 'Moderate', score: '41–60', color: '#FBBF24', desc: 'Watch' },
+    { tier: 'HIGH', roman: 'IV', name: 'High', score: '61–80', color: '#FB923C', desc: 'Alert' },
+    { tier: 'VERY_HIGH', roman: 'V', name: 'Very High', score: '81–100', color: '#F43F5E', desc: 'Emergency' },
   ];
 
   return (
@@ -28,7 +28,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({
       <div className="flex items-center justify-between mb-2 pb-1.5 border-b border-stroke">
         <div className="flex items-center gap-1.5 font-semibold text-primary">
           <Layers className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
-          <span>5-TIER RISK SCALE</span>
+          <span>Risk Tiers</span>
         </div>
         <button
           onClick={() => onSelectTierFilter('ALL')}
@@ -78,7 +78,7 @@ export const MapLegend: React.FC<MapLegendProps> = ({
       </div>
 
       <p className="mt-2 pt-1.5 border-t border-stroke text-[10px] text-muted leading-tight font-sans">
-        WCAG AA & Color-blind safe scale (Sky → Teal → Amber → Orange → Crimson).
+        Color-blind safe palette (sky, teal, amber, orange, crimson).
       </p>
     </div>
   );
