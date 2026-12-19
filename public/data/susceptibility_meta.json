@@ -1,0 +1,22 @@
+{
+  "layer": "Chamoli Landslide Susceptibility (Static Terrain RF)",
+  "crs_source": "EPSG:32644",
+  "crs_tiles": "EPSG:3857",
+  "minZoom": 8,
+  "maxZoom": 13,
+  "bounds4326": [
+    79.04641638006066,
+    29.91351021177557,
+    80.11252048131543,
+    31.08785660399595
+  ],
+  "boundaryBounds4326": [
+    79.07605794074543,
+    29.925574314941752,
+    80.10203860636263,
+    31.075398113167168
+  ],
+  "totalTiles": 712,
+  "nodata": -9999.0,
+  "disclaimer": "Static terrain-based susceptibility scores (0-1), not calibrated real-world probabilities."
+}

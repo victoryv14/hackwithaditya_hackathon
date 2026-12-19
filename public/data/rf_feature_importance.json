@@ -1,0 +1,45 @@
+{
+  "model": "Random Forest (300 trees, balanced class weights)",
+  "spatial_test_roc_auc": 0.8979,
+  "method": "Mean decrease in impurity (Gini), aggregated across one-hot & circular features",
+  "total_importance": 1.0,
+  "factors": [
+    {
+      "key": "elevation_m",
+      "label": "Elevation",
+      "importance": 0.42294,
+      "percent": 42.29
+    },
+    {
+      "key": "lithology_id",
+      "label": "Lithology (47 mapped classes)",
+      "importance": 0.17876,
+      "percent": 17.88
+    },
+    {
+      "key": "drainage_dist_m",
+      "label": "Distance to drainage",
+      "importance": 0.16682,
+      "percent": 16.68
+    },
+    {
+      "key": "landcover_code",
+      "label": "Land cover (ESA WorldCover)",
+      "importance": 0.1463,
+      "percent": 14.63
+    },
+    {
+      "key": "aspect",
+      "label": "Slope aspect (sin + cos)",
+      "importance": 0.04584,
+      "percent": 4.58
+    },
+    {
+      "key": "slope_deg",
+      "label": "Slope angle",
+      "importance": 0.03934,
+      "percent": 3.93
+    }
+  ],
+  "note": "Global model importance reflects training split structure and does not imply causation. Inventory bias and unverified background samples apply."
+}

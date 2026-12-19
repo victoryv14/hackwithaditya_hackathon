@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CloudRain, Sun, CloudLightning, Flame, AlertTriangle, ChevronDown, ChevronUp, MapPin, ExternalLink } from 'lucide-react';
+import { CloudRain, Sun, CloudLightning, Flame, ChevronDown, ChevronUp, MapPin, type LucideIcon } from 'lucide-react';
 import { RoadSegment, RiskTier } from '../types/corridor';
 import { TIER_COLORS } from './CorridorMap';
 
@@ -14,7 +14,7 @@ interface RainfallControllerProps {
   selectedSegmentId: string | null;
 }
 
-const PRESETS: { id: ScenarioPreset; label: string; rainfall: number; icon: React.FC<{ className?: string }>; description: string }[] = [
+const PRESETS: { id: ScenarioPreset; label: string; rainfall: number; icon: LucideIcon; description: string }[] = [
   {
     id: 'DRY',
     label: 'Dry Season',
@@ -56,29 +56,29 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
   const highestRiskCount = segments.filter(s => s.tier === 'VERY_HIGH' || s.tier === 'HIGH').length;
 
   return (
-    <div className="bg-card border border-stroke rounded-lg p-3 sm:p-4 text-primary font-sans shadow-card relative">
+    <div className="bg-card border border-stroke rounded-xl p-4 text-primary font-sans relative">
       <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
         
         {/* Dynamic Rainfall Slider Controls */}
         <div className="flex-1 min-w-[280px]">
-          <div className="flex items-center justify-between gap-2 mb-2 font-mono text-xs">
+          <div className="flex items-center justify-between gap-2 mb-2 text-xs">
             <div className="flex items-center gap-2">
-              <CloudRain className="w-4 h-4 text-sky-400" aria-hidden="true" />
-              <span className="text-muted font-medium">48h rainfall:</span>
+              <CloudRain className="w-4 h-4 text-secondary" strokeWidth={1.5} aria-hidden="true" />
+              <span className="text-secondary font-medium">48h cumulative rainfall</span>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="text-xl font-bold font-mono text-sky-400 px-2 py-0.5 rounded bg-sky-950/60 border border-sky-800">
+            <div className="flex items-center gap-2 font-mono tabular-nums">
+              <span className="text-base font-semibold text-primary px-2 py-0.5 rounded-md bg-elevated border border-stroke">
                 {rainfall48hMm} <span className="text-xs text-muted font-normal">mm</span>
               </span>
-              <span className="text-[10px] text-muted hidden sm:inline">
-                ({rainfall48hMm >= 120 ? 'Above 120 mm threshold' : 'Below 120 mm threshold'})
+              <span className="text-xs text-muted hidden sm:inline font-sans">
+                {rainfall48hMm >= 120 ? 'Above 120 mm threshold' : 'Below 120 mm threshold'}
               </span>
             </div>
           </div>
 
           {/* Slider input */}
           <div className="relative flex items-center gap-3">
-            <span className="text-[11px] font-mono text-muted">0mm</span>
+            <span className="text-xs font-mono tabular-nums text-muted">0</span>
             <input
               type="range"
               min={0}
@@ -86,28 +86,28 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
               step={5}
               value={rainfall48hMm}
               onChange={(e) => onRainfallChange(Number(e.target.value), 'CUSTOM')}
-              className="w-full h-2 bg-elevated rounded-lg appearance-none cursor-pointer accent-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/50"
+              className="w-full h-1.5 bg-elevated rounded-lg appearance-none cursor-pointer accent-sky-focus focus:outline-none focus:ring-2 focus:ring-sky-focus/40"
               role="slider"
               aria-label="48-Hour Cumulative Rainfall in millimeters"
               aria-valuemin={0}
               aria-valuemax={250}
               aria-valuenow={rainfall48hMm}
             />
-            <span className="text-[11px] font-mono text-muted">250mm</span>
+            <span className="text-xs font-mono tabular-nums text-muted">250 mm</span>
           </div>
 
           {/* Critical tipping markers */}
-          <div className="flex justify-between text-[10px] text-muted font-mono mt-1 px-8">
-            <span className="text-emerald-400/70">Routine (0–60mm)</span>
-            <span className="text-amber-400/70">Tipping Zone (100–120mm)</span>
-            <span className="text-rose-400/70">Cloudburst (&gt;140mm)</span>
+          <div className="flex justify-between text-[11px] text-muted font-mono tabular-nums mt-1.5 px-6">
+            <span>Routine 0–60 mm</span>
+            <span>Tipping 100–120 mm</span>
+            <span>Cloudburst &gt;140 mm</span>
           </div>
         </div>
 
-        {/* 1-Click Scenario Presets */}
+        {/* Scenario Presets */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 border-t lg:border-t-0 lg:border-l border-stroke pt-3 lg:pt-0 lg:pl-4">
-          <div className="text-xs font-mono text-muted uppercase tracking-wider hidden sm:block">
-            Presets:
+          <div className="text-xs text-muted hidden sm:block mr-1">
+            Presets
           </div>
           <div className="grid grid-cols-3 sm:flex items-center gap-2">
             {PRESETS.map((preset) => {
@@ -118,18 +118,14 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
                   key={preset.id}
                   onClick={() => onRainfallChange(preset.rainfall, preset.id)}
                   title={preset.description}
-                  className={`px-3 py-2 rounded-md text-xs font-mono font-medium flex items-center justify-center gap-1.5 transition-all duration-200 border ${
+                  className={`h-8 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors border ${
                     isActive
-                      ? preset.id === 'CLOUDBURST'
-                        ? 'bg-rose-950/80 border-rose-500 text-rose-300 shadow-sm'
-                        : preset.id === 'MONSOON_SURGE'
-                        ? 'bg-amber-950/80 border-amber-500 text-amber-300 shadow-sm'
-                        : 'bg-sky-950/80 border-sky-500 text-sky-300 shadow-sm'
-                      : 'bg-elevated border-stroke text-muted hover:text-primary hover:bg-stroke/40'
+                      ? 'bg-elevated border-sky-focus text-primary'
+                      : 'bg-app border-stroke text-secondary hover:text-primary hover:bg-elevated'
                   }`}
                   aria-pressed={isActive}
                 >
-                  <Icon className="w-3.5 h-3.5 flex-shrink-0" />
+                  <Icon className="w-3.5 h-3.5 flex-shrink-0 text-secondary" strokeWidth={1.5} />
                   <span className="whitespace-nowrap">{preset.label}</span>
                 </button>
               );
@@ -140,24 +136,24 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
           <div className="relative">
             <button
               onClick={() => setShowHotspots(!showHotspots)}
-              className={`w-full sm:w-auto px-3 py-2 rounded-md text-xs font-mono font-medium flex items-center justify-between sm:justify-start gap-2 border transition-all ${
+              className={`w-full sm:w-auto h-8 px-3 rounded-lg text-xs font-medium flex items-center justify-between sm:justify-start gap-2 border transition-colors ${
                 showHotspots
-                  ? 'bg-rose-950 border-rose-500 text-rose-300 ring-2 ring-rose-500/30'
-                  : highestRiskCount > 0
-                  ? 'bg-rose-950/50 border-rose-600/60 text-rose-300 hover:bg-rose-900/60'
-                  : 'bg-elevated border-stroke text-muted hover:text-primary'
+                  ? 'bg-elevated border-sky-focus text-primary'
+                  : 'bg-app border-stroke text-secondary hover:text-primary hover:bg-elevated'
               }`}
               aria-expanded={showHotspots}
               aria-label="Toggle Top 5 Critical Hotspots Panel"
             >
               <div className="flex items-center gap-1.5">
-                <Flame className={`w-3.5 h-3.5 text-rose-400 ${highestRiskCount > 0 ? 'animate-bounce' : ''}`} />
-                <span>Top 5 Hotspots</span>
-                <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-500 text-white">
+                <Flame className="w-3.5 h-3.5 text-secondary" strokeWidth={1.5} />
+                <span>Top 5 hotspots</span>
+                <span className={`px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums ${
+                  highestRiskCount > 0 ? 'bg-tier-veryHigh/15 text-tier-veryHigh' : 'bg-elevated text-muted'
+                }`}>
                   {highestRiskCount}
                 </span>
               </div>
-              {showHotspots ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              {showHotspots ? <ChevronUp className="w-3.5 h-3.5 text-muted" /> : <ChevronDown className="w-3.5 h-3.5 text-muted" />}
             </button>
           </div>
         </div>
@@ -166,7 +162,7 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
       {/* Top 5 Hotspots Dropdown Drawer Panel */}
       {showHotspots && (
         <div 
-          className="mt-3 pt-3 border-t border-stroke grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 animate-in fade-in slide-in-from-top-2 duration-200"
+          className="mt-4 pt-3 border-t border-stroke grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2"
           role="region"
           aria-label="Top 5 High Risk Highway Segments"
         >
@@ -178,31 +174,28 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
               <button
                 key={spot.id}
                 onClick={() => onSelectSegment(spot)}
-                className={`text-left p-2.5 rounded-lg border transition-all flex flex-col justify-between gap-1.5 font-mono text-xs ${
+                className={`text-left p-3 rounded-lg border transition-colors flex flex-col justify-between gap-2 text-xs ${
                   isSelected
-                    ? 'bg-sky-950/80 border-sky-400 ring-1 ring-sky-400 text-primary'
-                    : 'bg-elevated border-stroke hover:border-slate-500 hover:bg-[#1E293B]'
+                    ? 'bg-elevated border-sky-focus text-primary'
+                    : 'bg-app border-stroke hover:bg-elevated'
                 }`}
               >
-                <div className="flex items-center justify-between w-full">
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#0B0F19] text-muted border border-stroke font-bold">
+                <div className="flex items-center justify-between w-full font-mono tabular-nums">
+                  <span className="text-[11px] text-muted">
                     #{index + 1}
                   </span>
                   <span 
-                    className="text-[10px] px-1.5 py-0.5 rounded font-bold"
-                    style={{ 
-                      color: tierColor, 
-                      backgroundColor: `${tierColor}15`,
-                      border: `1px solid ${tierColor}40`
-                    }}
+                    className="text-[11px] font-medium flex items-center gap-1.5"
+                    style={{ color: tierColor }}
                   >
+                    <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: tierColor }} />
                     {spot.tier.replace('_', ' ')}
                   </span>
                 </div>
 
                 <div>
-                  <div className="flex items-center gap-1 font-bold text-primary truncate">
-                    <MapPin className="w-3 h-3 text-rose-400 flex-shrink-0" />
+                  <div className="flex items-center gap-1.5 font-medium text-primary font-mono tabular-nums">
+                    <MapPin className="w-3.5 h-3.5 text-secondary flex-shrink-0" strokeWidth={1.5} />
                     <span>Km {spot.chainage_start.toFixed(1)}</span>
                   </div>
                   <div className="text-[11px] text-muted truncate mt-0.5" title={spot.name}>
@@ -210,9 +203,9 @@ export const RainfallController: React.FC<RainfallControllerProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] pt-1 border-t border-stroke/50 mt-1">
-                  <span className="text-muted">Score:</span>
-                  <span className="font-bold" style={{ color: tierColor }}>
+                <div className="flex items-center justify-between text-[11px] pt-2 border-t border-stroke font-mono tabular-nums">
+                  <span className="text-muted">Score</span>
+                  <span className="font-medium text-primary">
                     {spot.score}/100
                   </span>
                 </div>

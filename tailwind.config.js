@@ -7,13 +7,14 @@ export default {
   theme: {
     extend: {
       colors: {
-        app: "#0B0F19",
-        card: "#111827",
-        elevated: "#1F2937",
-        subtle: "#1F2937",
-        stroke: "#374151",
-        primary: "#F9FAFB",
-        muted: "#9CA3AF",
+        app: "#0D0F12",
+        card: "#14171C",
+        elevated: "#1C2026",
+        subtle: "#1C2026",
+        stroke: "rgba(255, 255, 255, 0.08)",
+        primary: "#F3F4F6",
+        secondary: "#9CA3AF",
+        muted: "#6B7280",
         sky: {
           primary: "#0284C7",
           focus: "#38BDF8",
@@ -31,8 +32,8 @@ export default {
         mono: ["JetBrains Mono", "SFMono-Regular", "Menlo", "monospace"],
       },
       boxShadow: {
-        card: "0 1px 3px rgba(0,0,0,0.5), 0 1px 2px rgba(0,0,0,0.3)",
-        drawer: "-4px 0 24px rgba(0,0,0,0.7)",
+        card: "0 1px 2px rgba(0, 0, 0, 0.35)",
+        drawer: "-8px 0 24px rgba(0, 0, 0, 0.55)",
       }
     },
   },
