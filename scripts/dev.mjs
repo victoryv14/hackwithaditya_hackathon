@@ -6,6 +6,7 @@ import http from 'node:http';
 const root = process.cwd();
 const apiScript = resolve(root, 'scripts', 'api', 'susceptibility_api.py');
 const HEALTH_URL = 'http://127.0.0.1:8000/health';
+const MAX_API_RESTARTS = 3;
 
 function findPython() {
   const candidates = [
@@ -37,25 +38,41 @@ function isApiAlive() {
 
 async function main() {
   let apiProc = null;
+  let shuttingDown = false;
+  let restarts = 0;
+
+  const startApi = () => {
+    const pythonBin = findPython();
+    console.log(`[dev] Starting susceptibility API with ${pythonBin}...`);
+    const proc = spawn(pythonBin, [apiScript], {
+      cwd: root,
+      stdio: 'inherit',
+      shell: false,
+      env: { ...process.env, PYTHONUNBUFFERED: '1' },
+    });
+    proc.on('error', (err) => {
+      console.error(`[dev] Failed to start API: ${err.message}`);
+    });
+    proc.on('exit', (code) => {
+      if (shuttingDown) return;
+      if (code !== null && code !== 0) {
+        console.error(`[dev] API exited with code ${code}`);
+      }
+      if (restarts < MAX_API_RESTARTS) {
+        restarts += 1;
+        console.log(`[dev] Restarting susceptibility API (${restarts}/${MAX_API_RESTARTS})...`);
+        setTimeout(() => {
+          if (!shuttingDown) apiProc = startApi();
+        }, 1500);
+      }
+    });
+    return proc;
+  };
 
   if (await isApiAlive()) {
     console.log('[dev] Susceptibility API is already running on http://127.0.0.1:8000');
   } else {
-    const pythonBin = findPython();
-    console.log(`[dev] Starting susceptibility API with ${pythonBin}...`);
-    apiProc = spawn(pythonBin, [apiScript], {
-      cwd: root,
-      stdio: 'inherit',
-      shell: false,
-    });
-    apiProc.on('error', (err) => {
-      console.error(`[dev] Failed to start API: ${err.message}`);
-    });
-    apiProc.on('exit', (code) => {
-      if (code !== null && code !== 0) {
-        console.error(`[dev] API exited with code ${code}`);
-      }
-    });
+    apiProc = startApi();
   }
 
   const viteBin = resolve(root, 'node_modules', 'vite', 'bin', 'vite.js');
@@ -66,6 +83,7 @@ async function main() {
   });
 
   const shutdown = () => {
+    shuttingDown = true;
     if (apiProc && !apiProc.killed) {
       apiProc.kill();
     }
@@ -79,6 +97,7 @@ async function main() {
   process.on('SIGTERM', shutdown);
 
   viteProc.on('exit', (code) => {
+    shuttingDown = true;
     if (apiProc && !apiProc.killed) {
       apiProc.kill();
     }

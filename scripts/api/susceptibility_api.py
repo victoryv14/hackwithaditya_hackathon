@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -69,6 +70,7 @@ def classify_score(score: float) -> tuple[str, str]:
 
 class RasterStore:
     def __init__(self) -> None:
+        self._lock = threading.Lock()
         self.susc_ds = rasterio.open(SUSCEPTIBILITY_PATH)
         self.pred_ds: dict[str, rasterio.DatasetReader] = {}
         for name, path in PREDICTOR_PATHS.items():
@@ -177,6 +179,10 @@ class RasterStore:
         return val
 
     def query(self, lat: float, lng: float) -> dict[str, Any]:
+        with self._lock:
+            return self._query_unlocked(lat, lng)
+
+    def _query_unlocked(self, lat: float, lng: float) -> dict[str, Any]:
         xs, ys = transform("EPSG:4326", self.susc_ds.crs, [lng], [lat])
         x, y = float(xs[0]), float(ys[0])
 
@@ -281,24 +287,33 @@ class Handler(BaseHTTPRequestHandler):
                 return
 
             assert STORE is not None
-            result = STORE.query(lat, lng)
+            try:
+                result = STORE.query(lat, lng)
+            except Exception as exc:  # pragma: no cover - defensive guard
+                print(f"[API] Query error at ({lat}, {lng}): {exc}", flush=True)
+                self._send_json(500, {"error": f"Failed to query raster: {exc}"})
+                return
             self._send_json(200, result)
             return
 
         self._send_json(404, {"error": "Not found"})
 
     def log_message(self, format: str, *args: Any) -> None:
-        print(f"[API] {self.address_string()} - {format % args}")
+        print(f"[API] {self.address_string()} - {format % args}", flush=True)
+
+
+class ReusableThreadingHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
 
 
 def main() -> None:
     global STORE
     STORE = RasterStore()
-    print(f"Loaded susceptibility raster: {SUSCEPTIBILITY_PATH.name}")
-    print(f"Loaded predictor rasters: {len(STORE.pred_ds)} -> {list(STORE.pred_ds.keys())}")
-    server = ThreadingHTTPServer((HOST, PORT), Handler)
-    print(f"Susceptibility API listening at http://{HOST}:{PORT}")
-    print("Press Ctrl+C to stop.")
+    print(f"Loaded susceptibility raster: {SUSCEPTIBILITY_PATH.name}", flush=True)
+    print(f"Loaded predictor rasters: {len(STORE.pred_ds)} -> {list(STORE.pred_ds.keys())}", flush=True)
+    server = ReusableThreadingHTTPServer((HOST, PORT), Handler)
+    print(f"Susceptibility API listening at http://{HOST}:{PORT}", flush=True)
+    print("Press Ctrl+C to stop.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

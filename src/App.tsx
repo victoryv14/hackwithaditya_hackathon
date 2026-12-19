@@ -44,12 +44,13 @@ export const App: React.FC = () => {
         setApiStatus('offline');
       } catch {
         if (!active) return;
-        // Retry briefly while the API warms up right after `npm run dev`
-        if (attempt < 6) {
-          timer = setTimeout(() => void checkHealth(attempt + 1), 1500);
-        } else {
+        // Keep polling: cold-starting Python + rasterio + sklearn can take ~12-15s on Windows.
+        // After warm-up, continue checking every 10s so the badge recovers automatically.
+        const isWarmingUp = attempt < 15;
+        if (!isWarmingUp) {
           setApiStatus('offline');
         }
+        timer = setTimeout(() => void checkHealth(attempt + 1), isWarmingUp ? 1500 : 10000);
       }
     };
 

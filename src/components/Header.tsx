@@ -19,13 +19,13 @@ export const Header: React.FC<HeaderProps> = ({
       ? 'bg-tier-low'
       : apiStatus === 'offline'
       ? 'bg-tier-high'
-      : 'bg-muted';
+      : 'bg-tier-moderate animate-pulse';
   const statusText =
     apiStatus === 'online'
       ? 'API online'
       : apiStatus === 'offline'
       ? 'API offline'
-      : 'API ready';
+      : 'API starting';
 
   return (
     <header className="h-[52px] flex-shrink-0 bg-card border-b border-stroke px-3 sm:px-4 flex items-center justify-between gap-3 select-none z-[1020]">
