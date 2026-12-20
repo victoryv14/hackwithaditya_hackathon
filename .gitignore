@@ -1,7 +1,11 @@
 .env
+private/
 node_modules/
 dist/
 __pycache__/
 *.pyc
 data/processed/lrss_mc3.db
 data/uploads/
+database/*.db
+database/uploads/
+.coverage

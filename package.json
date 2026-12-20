@@ -6,10 +6,10 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "dev:web": "vite",
-    "api": "python scripts/api/susceptibility_api.py",
+    "api": "python backend/api/susceptibility_api.py",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "test": "node --test --experimental-strip-types src/utils/scoringEngine.test.ts"
+    "test": "node --test --experimental-strip-types frontend/src/utils/scoringEngine.test.ts"
   },
   "dependencies": {
     "leaflet": "1.9.4",

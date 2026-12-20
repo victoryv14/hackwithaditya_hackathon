@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import http from 'node:http';
 
 const root = process.cwd();
-const apiScript = resolve(root, 'scripts', 'api', 'susceptibility_api.py');
+const apiScript = resolve(root, 'backend', 'api', 'susceptibility_api.py');
 const HEALTH_URL = 'http://127.0.0.1:8000/health';
 const MAX_API_RESTARTS = 3;
 
