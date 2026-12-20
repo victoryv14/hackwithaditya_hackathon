@@ -14,7 +14,7 @@ LRSS helps district disaster officers and residents understand **where** landsli
 | **MC-2** | **R2** Model validation | 9 | ✅ Complete | Random Forest trained on Chamoli terrain factors (**spatial test ROC-AUC 0.8979 ≥ 0.75**), Gini feature importance chart, and calibrated **I–D threshold curve** (`I = 2.03 · D^(-0.30)`, 80% recall) shown as `SAFE / WATCH / HIGH RISK` zones |
 | **MC-3** | **R3** Early warning & response | 7 | ✅ Complete | Citizen-only masked village subscriptions, **automatic location-based alert dispatch** (`dynamic_score ≥ 0.50`) with live Telegram Bot API support, Chamoli road-risk status (`CLOSE / CAUTION / OPEN`), risk-avoiding evacuation route + shelter marker, and photo incident reports (`≤ 2 MB`) |
 | **MC-3** | **R4** RBAC & subscription protection | 7 | ✅ Complete | SQLite user database (`bcrypt` password hashing, `JWT` auth), strict **role encapsulation** (`guest` / `citizen` / `officer` / `admin`), `403` enforcement, sliding-window rate limiter (`429`), origin-allowlisted CORS, security headers, `.env` secrets, and admin-only audit log |
-| **MC-4** | **R5** Telugu, Hindi & accessibility | 5 | ✅ Complete | Full **English (`en`) / Telugu (`te`) / Hindi (`hi`)** UI switcher with dynamic `<html lang>`, **Web Speech API TTS** (`en-IN`, `te-IN`, `hi-IN`) to read risk summaries aloud, **4-step replayable onboarding tour**, and `360 px` mobile layout (`overflow-x-hidden`) |
+| **MC-4** | **R5** Telugu, Hindi & accessibility | 5 | ✅ Complete | Full **English (`en`) / Telugu (`te`) / Hindi (`hi`)** UI switcher with dynamic `<html lang>`, **Web Speech API TTS** (`en-IN`, `te-IN`, `hi-IN`) to read risk summaries aloud, **4-step replayable onboarding tour**, `360 px` mobile layout (`overflow-x-hidden`), and **Lighthouse Accessibility 96 / 100** (`≥ 90`) |
 | **MC-4** | **NFR** Performance, tests & setup | 4 | ✅ Complete | End-to-end API benchmark **13.43 s** (`< 60 s` SLA), **12/12 `pytest`** tests at **71% backend coverage** (`≥ 60%` target), **11/11** scoring engine tests, E2E integration test, one-command `npm run dev`, and this architecture guide |
 
 ---
@@ -212,6 +212,11 @@ python backend/benchmark_perf.py                     # performance SLA benchmark
 | **Frontend Unit Tests** (`npm test`) | ✅ **11 / 11 passing** (`278 ms`) |
 | **Backend + E2E Tests** (`pytest --cov=scripts/api`) | ✅ **12 / 12 passing · 71% coverage** (`routing_data.py` 100%, `mc3_store.py` 86%, `susceptibility_api.py` 62%) · 0 `ResourceWarning`s |
 | **Performance Benchmark** (`benchmark_perf.py`) | ✅ **13.43 s end-to-end** (pixel query `152.0 ms`, SLA `< 60.0 s`: **PASS**) |
+| **Lighthouse Accessibility** (Mobile, Moto G Power) | ✅ **96 / 100** (`≥ 90` target · 26 passed audits · Lighthouse 13.6.0) |
+
+### Lighthouse Accessibility Proof (96 / 100)
+
+![Lighthouse Accessibility Score 96/100 on localhost:5173 (Emulated Moto G Power, Lighthouse 13.6.0)](docs/lighthouse-accessibility.jpg)
 
 ---
 
