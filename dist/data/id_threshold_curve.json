@@ -1,0 +1,641 @@
+{
+  "study_area": "Chamoli district, Uttarakhand",
+  "method": "Power-law I = alpha * D^(-beta), 20th-percentile watch & 50th-percentile critical envelopes (log-log)",
+  "sources": "Team 2025 Chamoli daily mean Excel + Open-Meteo ERA5 Archive (2013-2024, Chamoli centroid)",
+  "dated_gsi_records": 115,
+  "unique_event_dates": 17,
+  "wet_event_dates": 16,
+  "thresholds_mm": {
+    "rain_1d_mm": 18.64,
+    "rain_3d_mm": 40.08,
+    "rain_7d_mm": 72.34,
+    "critical_1d_mm": 29.97,
+    "critical_3d_mm": 64.45,
+    "critical_7d_mm": 116.34
+  },
+  "alpha": 2.034,
+  "alpha_critical": 3.271,
+  "beta": 0.303,
+  "raw_ols_beta": 0.303,
+  "quantile": 0.2,
+  "formula": "I = 2.03 * D^(-0.30)",
+  "critical_formula": "I = 3.27 * D^(-0.30)",
+  "caine_1980_formula": "I = 14.82 * D^(-0.39)",
+  "event_point_count": 70,
+  "points_above_threshold": 56,
+  "recall_at_threshold": 0.8,
+  "curve": [
+    {
+      "duration_h": 12,
+      "chamoli_threshold_mm_h": 0.959,
+      "chamoli_critical_mm_h": 1.542,
+      "chamoli_cumulative_mm": 11.51,
+      "caine_1980_mm_h": 5.623
+    },
+    {
+      "duration_h": 24,
+      "chamoli_threshold_mm_h": 0.777,
+      "chamoli_critical_mm_h": 1.25,
+      "chamoli_cumulative_mm": 18.66,
+      "caine_1980_mm_h": 4.291
+    },
+    {
+      "duration_h": 48,
+      "chamoli_threshold_mm_h": 0.63,
+      "chamoli_critical_mm_h": 1.013,
+      "chamoli_cumulative_mm": 30.25,
+      "caine_1980_mm_h": 3.275
+    },
+    {
+      "duration_h": 72,
+      "chamoli_threshold_mm_h": 0.557,
+      "chamoli_critical_mm_h": 0.896,
+      "chamoli_cumulative_mm": 40.14,
+      "caine_1980_mm_h": 2.796
+    },
+    {
+      "duration_h": 96,
+      "chamoli_threshold_mm_h": 0.511,
+      "chamoli_critical_mm_h": 0.822,
+      "chamoli_cumulative_mm": 49.05,
+      "caine_1980_mm_h": 2.499
+    },
+    {
+      "duration_h": 120,
+      "chamoli_threshold_mm_h": 0.478,
+      "chamoli_critical_mm_h": 0.768,
+      "chamoli_cumulative_mm": 57.31,
+      "caine_1980_mm_h": 2.291
+    },
+    {
+      "duration_h": 168,
+      "chamoli_threshold_mm_h": 0.431,
+      "chamoli_critical_mm_h": 0.694,
+      "chamoli_cumulative_mm": 72.47,
+      "caine_1980_mm_h": 2.009
+    }
+  ],
+  "events": [
+    {
+      "date": "2013-06-16",
+      "slide_count": 1,
+      "duration_h": 24,
+      "cumulative_mm": 89.3,
+      "intensity_mm_h": 3.7208,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-16",
+      "slide_count": 1,
+      "duration_h": 48,
+      "cumulative_mm": 112.5,
+      "intensity_mm_h": 2.3438,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-16",
+      "slide_count": 1,
+      "duration_h": 72,
+      "cumulative_mm": 124.9,
+      "intensity_mm_h": 1.7347,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-16",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 194.4,
+      "intensity_mm_h": 1.62,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-16",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 222.1,
+      "intensity_mm_h": 1.322,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-17",
+      "slide_count": 66,
+      "duration_h": 24,
+      "cumulative_mm": 124.6,
+      "intensity_mm_h": 5.1917,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-17",
+      "slide_count": 66,
+      "duration_h": 48,
+      "cumulative_mm": 213.9,
+      "intensity_mm_h": 4.4562,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-17",
+      "slide_count": 66,
+      "duration_h": 72,
+      "cumulative_mm": 237.1,
+      "intensity_mm_h": 3.2931,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-17",
+      "slide_count": 66,
+      "duration_h": 120,
+      "cumulative_mm": 311.3,
+      "intensity_mm_h": 2.5942,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2013-06-17",
+      "slide_count": 66,
+      "duration_h": 168,
+      "cumulative_mm": 342.3,
+      "intensity_mm_h": 2.0375,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2014-08-07",
+      "slide_count": 2,
+      "duration_h": 24,
+      "cumulative_mm": 26.0,
+      "intensity_mm_h": 1.0833,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2014-08-07",
+      "slide_count": 2,
+      "duration_h": 48,
+      "cumulative_mm": 26.5,
+      "intensity_mm_h": 0.5521,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2014-08-07",
+      "slide_count": 2,
+      "duration_h": 72,
+      "cumulative_mm": 40.9,
+      "intensity_mm_h": 0.5681,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2014-08-07",
+      "slide_count": 2,
+      "duration_h": 120,
+      "cumulative_mm": 72.3,
+      "intensity_mm_h": 0.6025,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2014-08-07",
+      "slide_count": 2,
+      "duration_h": 168,
+      "cumulative_mm": 97.0,
+      "intensity_mm_h": 0.5774,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-06-30",
+      "slide_count": 23,
+      "duration_h": 24,
+      "cumulative_mm": 17.3,
+      "intensity_mm_h": 0.7208,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-06-30",
+      "slide_count": 23,
+      "duration_h": 48,
+      "cumulative_mm": 26.5,
+      "intensity_mm_h": 0.5521,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-06-30",
+      "slide_count": 23,
+      "duration_h": 72,
+      "cumulative_mm": 35.8,
+      "intensity_mm_h": 0.4972,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-06-30",
+      "slide_count": 23,
+      "duration_h": 120,
+      "cumulative_mm": 67.0,
+      "intensity_mm_h": 0.5583,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-06-30",
+      "slide_count": 23,
+      "duration_h": 168,
+      "cumulative_mm": 79.5,
+      "intensity_mm_h": 0.4732,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-07-01",
+      "slide_count": 2,
+      "duration_h": 24,
+      "cumulative_mm": 23.1,
+      "intensity_mm_h": 0.9625,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-07-01",
+      "slide_count": 2,
+      "duration_h": 48,
+      "cumulative_mm": 40.4,
+      "intensity_mm_h": 0.8417,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-07-01",
+      "slide_count": 2,
+      "duration_h": 72,
+      "cumulative_mm": 49.6,
+      "intensity_mm_h": 0.6889,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-07-01",
+      "slide_count": 2,
+      "duration_h": 120,
+      "cumulative_mm": 77.3,
+      "intensity_mm_h": 0.6442,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2016-07-01",
+      "slide_count": 2,
+      "duration_h": 168,
+      "cumulative_mm": 97.3,
+      "intensity_mm_h": 0.5792,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-07-02",
+      "slide_count": 1,
+      "duration_h": 72,
+      "cumulative_mm": 21.7,
+      "intensity_mm_h": 0.3014,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-07-02",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 39.7,
+      "intensity_mm_h": 0.3308,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-07-02",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 54.2,
+      "intensity_mm_h": 0.3226,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-08-14",
+      "slide_count": 3,
+      "duration_h": 24,
+      "cumulative_mm": 64.5,
+      "intensity_mm_h": 2.6875,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-08-14",
+      "slide_count": 3,
+      "duration_h": 48,
+      "cumulative_mm": 134.9,
+      "intensity_mm_h": 2.8104,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-08-14",
+      "slide_count": 3,
+      "duration_h": 72,
+      "cumulative_mm": 187.3,
+      "intensity_mm_h": 2.6014,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-08-14",
+      "slide_count": 3,
+      "duration_h": 120,
+      "cumulative_mm": 201.9,
+      "intensity_mm_h": 1.6825,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2023-08-14",
+      "slide_count": 3,
+      "duration_h": 168,
+      "cumulative_mm": 229.2,
+      "intensity_mm_h": 1.3643,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-08-21",
+      "slide_count": 1,
+      "duration_h": 24,
+      "cumulative_mm": 19.3,
+      "intensity_mm_h": 0.8042,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-08-21",
+      "slide_count": 1,
+      "duration_h": 48,
+      "cumulative_mm": 58.4,
+      "intensity_mm_h": 1.2167,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-08-21",
+      "slide_count": 1,
+      "duration_h": 72,
+      "cumulative_mm": 108.0,
+      "intensity_mm_h": 1.5,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-08-21",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 133.2,
+      "intensity_mm_h": 1.11,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-08-21",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 147.8,
+      "intensity_mm_h": 0.8798,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-08-27",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 37.7,
+      "intensity_mm_h": 0.3142,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-08-27",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 76.9,
+      "intensity_mm_h": 0.4577,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-09-14",
+      "slide_count": 1,
+      "duration_h": 48,
+      "cumulative_mm": 37.3,
+      "intensity_mm_h": 0.7771,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-09-14",
+      "slide_count": 1,
+      "duration_h": 72,
+      "cumulative_mm": 96.2,
+      "intensity_mm_h": 1.3361,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-09-14",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 96.9,
+      "intensity_mm_h": 0.8075,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2024-09-14",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 100.6,
+      "intensity_mm_h": 0.5988,
+      "source": "open_meteo_era5"
+    },
+    {
+      "date": "2025-06-10",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 17.33,
+      "intensity_mm_h": 0.1032,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-15",
+      "slide_count": 2,
+      "duration_h": 24,
+      "cumulative_mm": 17.16,
+      "intensity_mm_h": 0.715,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-15",
+      "slide_count": 2,
+      "duration_h": 48,
+      "cumulative_mm": 37.97,
+      "intensity_mm_h": 0.791,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-15",
+      "slide_count": 2,
+      "duration_h": 72,
+      "cumulative_mm": 41.26,
+      "intensity_mm_h": 0.5731,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-15",
+      "slide_count": 2,
+      "duration_h": 120,
+      "cumulative_mm": 85.93,
+      "intensity_mm_h": 0.7161,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-15",
+      "slide_count": 2,
+      "duration_h": 168,
+      "cumulative_mm": 113.15,
+      "intensity_mm_h": 0.6735,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-23",
+      "slide_count": 7,
+      "duration_h": 24,
+      "cumulative_mm": 43.5,
+      "intensity_mm_h": 1.8125,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-23",
+      "slide_count": 7,
+      "duration_h": 48,
+      "cumulative_mm": 48.56,
+      "intensity_mm_h": 1.0117,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-23",
+      "slide_count": 7,
+      "duration_h": 72,
+      "cumulative_mm": 65.94,
+      "intensity_mm_h": 0.9158,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-23",
+      "slide_count": 7,
+      "duration_h": 120,
+      "cumulative_mm": 94.45,
+      "intensity_mm_h": 0.7871,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-23",
+      "slide_count": 7,
+      "duration_h": 168,
+      "cumulative_mm": 149.57,
+      "intensity_mm_h": 0.8903,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-31",
+      "slide_count": 1,
+      "duration_h": 24,
+      "cumulative_mm": 31.19,
+      "intensity_mm_h": 1.2996,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-31",
+      "slide_count": 1,
+      "duration_h": 48,
+      "cumulative_mm": 48.73,
+      "intensity_mm_h": 1.0152,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-31",
+      "slide_count": 1,
+      "duration_h": 72,
+      "cumulative_mm": 114.96,
+      "intensity_mm_h": 1.5967,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-31",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 134.87,
+      "intensity_mm_h": 1.1239,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-08-31",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 161.97,
+      "intensity_mm_h": 0.9641,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-03",
+      "slide_count": 1,
+      "duration_h": 24,
+      "cumulative_mm": 15.17,
+      "intensity_mm_h": 0.6321,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-03",
+      "slide_count": 1,
+      "duration_h": 48,
+      "cumulative_mm": 52.2,
+      "intensity_mm_h": 1.0875,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-03",
+      "slide_count": 1,
+      "duration_h": 72,
+      "cumulative_mm": 67.79,
+      "intensity_mm_h": 0.9415,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-03",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 116.52,
+      "intensity_mm_h": 0.971,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-03",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 201.32,
+      "intensity_mm_h": 1.1983,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-06",
+      "slide_count": 1,
+      "duration_h": 24,
+      "cumulative_mm": 11.6,
+      "intensity_mm_h": 0.4833,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-06",
+      "slide_count": 1,
+      "duration_h": 48,
+      "cumulative_mm": 15.48,
+      "intensity_mm_h": 0.3225,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-06",
+      "slide_count": 1,
+      "duration_h": 72,
+      "cumulative_mm": 27.13,
+      "intensity_mm_h": 0.3768,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-06",
+      "slide_count": 1,
+      "duration_h": 120,
+      "cumulative_mm": 79.33,
+      "intensity_mm_h": 0.6611,
+      "source": "local_2025"
+    },
+    {
+      "date": "2025-09-06",
+      "slide_count": 1,
+      "duration_h": 168,
+      "cumulative_mm": 126.11,
+      "intensity_mm_h": 0.7507,
+      "source": "local_2025"
+    }
+  ],
+  "disclaimer": "Empirical threshold derived from daily district-level rainfall paired with exact-dated GSI records (reporting dates may lag failure onset). Treat as a provisional operational trigger."
+}

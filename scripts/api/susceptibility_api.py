@@ -32,6 +32,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SUSCEPTIBILITY_PATH = ROOT / "data" / "processed" / "Chamoli_Landslide_Susceptibility.tif"
 MODEL_PATH = ROOT / "data" / "processed" / "landslide_random_forest.joblib"
 TRAIN_PATH = ROOT / "data" / "processed" / "Landslide_Training_Corrected.gpkg"
+RAINFALL_JSON_PATH = ROOT / "public" / "data" / "chamoli_rainfall_2025.json"
+ID_CURVE_JSON_PATH = ROOT / "public" / "data" / "id_threshold_curve.json"
 
 FACTOR_LABELS: dict[str, str] = {
     "elevation_m": "Elevation",
@@ -68,6 +70,92 @@ def classify_score(score: float) -> tuple[str, str]:
     return "VERY_HIGH", "Very High"
 
 
+def load_json_if_exists(path: Path) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def compute_rainfall_trigger(
+    static_score: float,
+    rain_1d: float,
+    rain_3d: float,
+    rain_7d: float,
+    thresholds: dict[str, float],
+    date_str: str | None = None,
+    duration_h: int | None = None,
+    rain_mm: float | None = None,
+    alpha: float = 2.031,
+    beta: float = 0.30,
+) -> dict[str, Any]:
+    t1 = max(float(thresholds.get("rain_1d_mm", 18.64)), 0.1)
+    t3 = max(float(thresholds.get("rain_3d_mm", 40.08)), 0.1)
+    t7 = max(float(thresholds.get("rain_7d_mm", 72.34)), 0.1)
+    r1 = max(0.0, float(rain_1d))
+    r3 = max(0.0, float(rain_3d))
+    r7 = max(0.0, float(rain_7d))
+
+    if duration_h in (24, 48, 72) and rain_mm is not None:
+        d_h = int(duration_h)
+        r_sel = max(0.0, float(rain_mm))
+        thr_sel = max(float(alpha) * (d_h ** (1.0 - float(beta))), 0.1)
+        intensity = r_sel / d_h
+        thr_intensity = thr_sel / d_h
+        max_ratio = r_sel / thr_sel
+        ratio_1d = r_sel / t1 if d_h == 24 else 0.0
+        ratio_3d = r_sel / t3 if d_h == 72 else 0.0
+        ratio_7d = 0.0
+    else:
+        d_h = 24
+        r_sel = r1
+        thr_sel = t1
+        intensity = r1 / 24.0
+        thr_intensity = t1 / 24.0
+        ratio_1d = r1 / t1
+        ratio_3d = r3 / t3
+        ratio_7d = r7 / t7
+        max_ratio = max(ratio_1d, ratio_3d, ratio_7d)
+
+    if max_ratio >= 1.6:
+        trigger_level = "CRITICAL"
+    elif max_ratio >= 1.0:
+        trigger_level = "WATCH"
+    else:
+        trigger_level = "NONE"
+
+    boost = min(0.35, 0.14 * max_ratio)
+    # Steeper/more susceptible terrain escalates faster under rainfall
+    dynamic_score = min(1.0, static_score + boost * (0.35 + 0.65 * static_score))
+    dyn_tier, dyn_tier_label = classify_score(dynamic_score)
+    static_tier, _ = classify_score(static_score)
+
+    return {
+        "date": date_str,
+        "duration_h": d_h,
+        "rain_mm": round(r_sel, 1),
+        "intensity_mm_h": round(intensity, 2),
+        "threshold_mm": round(thr_sel, 1),
+        "threshold_intensity_mm_h": round(thr_intensity, 2),
+        "rain_1d_mm": round(r1, 2),
+        "rain_3d_mm": round(r3, 2),
+        "rain_7d_mm": round(r7, 2),
+        "thresholds_mm": {"rain_1d_mm": round(t1, 2), "rain_3d_mm": round(t3, 2), "rain_7d_mm": round(t7, 2)},
+        "ratio_1d": round(ratio_1d, 2),
+        "ratio_3d": round(ratio_3d, 2),
+        "ratio_7d": round(ratio_7d, 2),
+        "max_ratio": round(max_ratio, 2),
+        "trigger_level": trigger_level,
+        "boost": round(boost, 4),
+        "dynamic_score": round(dynamic_score, 4),
+        "dynamic_tier": dyn_tier,
+        "dynamic_tier_label": dyn_tier_label,
+        "tier_escalated": dyn_tier != static_tier,
+    }
+
+
 class RasterStore:
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -79,6 +167,17 @@ class RasterStore:
 
         self.model = joblib.load(MODEL_PATH) if MODEL_PATH.exists() else None
         self.baseline: dict[str, float | int] = self._load_background_baseline()
+        self.rainfall_data = load_json_if_exists(RAINFALL_JSON_PATH)
+        self.rainfall_by_date: dict[str, dict[str, Any]] = {}
+        if self.rainfall_data and isinstance(self.rainfall_data.get("series"), list):
+            for row in self.rainfall_data["series"]:
+                self.rainfall_by_date[str(row["date"])] = row
+        self.id_curve_data = load_json_if_exists(ID_CURVE_JSON_PATH)
+        self.thresholds_mm: dict[str, float] = (
+            self.id_curve_data.get("thresholds_mm", {})
+            if self.id_curve_data
+            else {"rain_1d_mm": 18.64, "rain_3d_mm": 40.08, "rain_7d_mm": 72.34}
+        )
 
     def _load_background_baseline(self) -> dict[str, float | int]:
         if not TRAIN_PATH.exists():
@@ -270,7 +369,31 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/health":
             loaded = list(STORE.pred_ds.keys()) if STORE else []
-            self._send_json(200, {"status": "ok", "predictors_loaded": loaded})
+            self._send_json(
+                200,
+                {
+                    "status": "ok",
+                    "predictors_loaded": loaded,
+                    "rainfall_days_loaded": len(STORE.rainfall_by_date) if STORE else 0,
+                    "id_threshold_loaded": bool(STORE and STORE.id_curve_data),
+                },
+            )
+            return
+
+        if parsed.path == "/api/rainfall":
+            assert STORE is not None
+            if not STORE.rainfall_data:
+                self._send_json(404, {"error": "Rainfall dataset not generated yet."})
+                return
+            self._send_json(200, STORE.rainfall_data)
+            return
+
+        if parsed.path == "/api/id-threshold":
+            assert STORE is not None
+            if not STORE.id_curve_data:
+                self._send_json(404, {"error": "I-D threshold curve not generated yet."})
+                return
+            self._send_json(200, STORE.id_curve_data)
             return
 
         if parsed.path == "/api/susceptibility":
@@ -289,6 +412,63 @@ class Handler(BaseHTTPRequestHandler):
             assert STORE is not None
             try:
                 result = STORE.query(lat, lng)
+                if result.get("status") == "valid" and result.get("score") is not None:
+                    rain_date = params.get("date", [None])[0]
+                    has_duration = "duration_h" in params and "rain_mm" in params
+                    has_manual = any(k in params for k in ("rain_1d", "rain_3d", "rain_7d"))
+                    alpha_val = float(STORE.id_curve_data.get("alpha", 2.031)) if STORE.id_curve_data else 2.031
+                    beta_val = float(STORE.id_curve_data.get("beta", 0.30)) if STORE.id_curve_data else 0.30
+                    if has_duration:
+                        d_h = int(float(params["duration_h"][0]))
+                        if d_h not in (24, 48, 72):
+                            self._send_json(400, {"error": "duration_h must be 24, 48, or 72."})
+                            return
+                        r_mm = max(0.0, min(250.0, float(params["rain_mm"][0])))
+                        trigger = compute_rainfall_trigger(
+                            float(result["score"]),
+                            r_mm if d_h == 24 else r_mm / (d_h / 24.0),
+                            r_mm if d_h == 72 else r_mm,
+                            r_mm,
+                            STORE.thresholds_mm,
+                            duration_h=d_h,
+                            rain_mm=r_mm,
+                            alpha=alpha_val,
+                            beta=beta_val,
+                        )
+                        result["rainfall_trigger"] = trigger
+                        result["dynamic_score"] = trigger["dynamic_score"]
+                        result["dynamic_tier"] = trigger["dynamic_tier"]
+                        result["dynamic_tier_label"] = trigger["dynamic_tier_label"]
+                    elif rain_date and rain_date in STORE.rainfall_by_date:
+                        rec = STORE.rainfall_by_date[rain_date]
+                        trigger = compute_rainfall_trigger(
+                            float(result["score"]),
+                            float(rec.get("rain_1d_mm", 0.0)),
+                            float(rec.get("rain_3d_mm", 0.0)),
+                            float(rec.get("rain_7d_mm", 0.0)),
+                            STORE.thresholds_mm,
+                            date_str=rain_date,
+                        )
+                        result["rainfall_trigger"] = trigger
+                        result["dynamic_score"] = trigger["dynamic_score"]
+                        result["dynamic_tier"] = trigger["dynamic_tier"]
+                        result["dynamic_tier_label"] = trigger["dynamic_tier_label"]
+                    elif has_manual:
+                        r1 = float(params.get("rain_1d", ["0"])[0])
+                        r3 = float(params.get("rain_3d", [str(r1)])[0])
+                        r7 = float(params.get("rain_7d", [str(r3)])[0])
+                        trigger = compute_rainfall_trigger(
+                            float(result["score"]),
+                            r1,
+                            r3,
+                            r7,
+                            STORE.thresholds_mm,
+                            date_str=rain_date,
+                        )
+                        result["rainfall_trigger"] = trigger
+                        result["dynamic_score"] = trigger["dynamic_score"]
+                        result["dynamic_tier"] = trigger["dynamic_tier"]
+                        result["dynamic_tier_label"] = trigger["dynamic_tier_label"]
             except Exception as exc:  # pragma: no cover - defensive guard
                 print(f"[API] Query error at ({lat}, {lng}): {exc}", flush=True)
                 self._send_json(500, {"error": f"Failed to query raster: {exc}"})

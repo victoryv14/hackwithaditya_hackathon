@@ -11,6 +11,24 @@ export interface TopFactor {
   direction: 'increases' | 'decreases';
 }
 
+export interface RainfallTriggerInfo {
+  date: string | null;
+  duration_h: number;
+  rain_mm: number;
+  intensity_mm_h: number;
+  threshold_mm: number;
+  rain_1d_mm: number;
+  rain_3d_mm: number;
+  rain_7d_mm: number;
+  max_ratio: number;
+  trigger_level: 'NONE' | 'WATCH' | 'CRITICAL';
+  boost: number;
+  dynamic_score: number;
+  dynamic_tier: RiskTier;
+  dynamic_tier_label: string;
+  tier_escalated: boolean;
+}
+
 export interface SusceptibilityQueryResult {
   lat: number;
   lng: number;
@@ -20,6 +38,10 @@ export interface SusceptibilityQueryResult {
   score: number | null;
   tier: RiskTier | null;
   tier_label: string | null;
+  dynamic_score?: number | null;
+  dynamic_tier?: RiskTier | null;
+  dynamic_tier_label?: string | null;
+  rainfall_trigger?: RainfallTriggerInfo;
   predictors: {
     elevation_m?: number | null;
     slope_deg?: number | null;
@@ -270,6 +292,52 @@ export const LocationInspectorDrawer: React.FC<LocationInspectorDrawerProps> = (
                   </div>
                 </div>
               </div>
+
+                            {/* Dynamic rainfall-triggered risk escalation */}
+              {result.rainfall_trigger && (
+                <div className="p-4 space-y-2.5 bg-app/50">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-secondary">
+                      Rainfall-triggered risk
+                    </span>
+                    <span
+                      className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] border font-medium text-[11px]"
+                      style={{
+                        color: TIER_COLORS[result.rainfall_trigger.dynamic_tier],
+                        borderColor: `${TIER_COLORS[result.rainfall_trigger.dynamic_tier]}4D`,
+                        backgroundColor: `${TIER_COLORS[result.rainfall_trigger.dynamic_tier]}14`,
+                      }}
+                    >
+                      {result.rainfall_trigger.dynamic_tier_label}
+                      {result.rainfall_trigger.tier_escalated ? ' ↑' : ''}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div className="font-mono tabular-nums text-2xl font-semibold text-primary">
+                      {result.rainfall_trigger.dynamic_score.toFixed(4)}
+                    </div>
+                    <div className="font-mono tabular-nums text-[11px] text-muted text-right">
+                      <div>
+                        {result.rainfall_trigger.rain_mm.toFixed(0)} mm / {result.rainfall_trigger.duration_h}h · {result.rainfall_trigger.trigger_level}
+                      </div>
+                      <div>
+                        +{result.rainfall_trigger.boost.toFixed(3)} boost ({result.rainfall_trigger.max_ratio.toFixed(2)}× limit)
+                      </div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-1.5 font-mono tabular-nums text-[10px] text-secondary">
+                    <div className="px-2 py-1 rounded bg-card border border-stroke">
+                      Input: {result.rainfall_trigger.rain_mm.toFixed(0)} mm
+                    </div>
+                    <div className="px-2 py-1 rounded bg-card border border-stroke">
+                      Rate: {result.rainfall_trigger.intensity_mm_h.toFixed(2)} mm/h
+                    </div>
+                    <div className="px-2 py-1 rounded bg-card border border-stroke">
+                      Limit: {result.rainfall_trigger.threshold_mm.toFixed(0)} mm
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Top 3 contributing factors */}
               {result.top_factors && result.top_factors.length > 0 && (
