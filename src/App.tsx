@@ -12,6 +12,11 @@ import {
 } from './components/RainfallTriggerPanel';
 import { IdThresholdPanel, IdThresholdPayload } from './components/IdThresholdPanel';
 import {
+  EvacuationPlan,
+  Mc3ResponsePanel,
+  RoadRiskItem,
+} from './components/Mc3ResponsePanel';
+import {
   LocationInspectorDrawer,
   SusceptibilityQueryResult,
 } from './components/LocationInspectorDrawer';
@@ -32,6 +37,8 @@ export const App: React.FC = () => {
   const [apiStatus, setApiStatus] = useState<'unknown' | 'online' | 'offline'>('unknown');
   const [railOpen, setRailOpen] = useState<boolean>(true);
   const [clickedPos, setClickedPos] = useState<[number, number] | null>(null);
+  const [roads, setRoads] = useState<RoadRiskItem[]>([]);
+  const [evacPlan, setEvacPlan] = useState<EvacuationPlan | null>(null);
   const [clickedLabel, setClickedLabel] = useState<string | null>(null);
   const [queryLoading, setQueryLoading] = useState<boolean>(false);
   const [queryError, setQueryError] = useState<string | null>(null);
@@ -167,6 +174,8 @@ export const App: React.FC = () => {
             clickedPos={clickedPos}
             clickedTier={queryResult?.dynamic_tier ?? queryResult?.tier ?? null}
             focusRequest={focusRequest}
+            roads={roads}
+            evacPlan={evacPlan}
             onMapClick={(lat, lng) => void inspectLocation(lat, lng, '')}
           />
           <MapLegend />
@@ -193,6 +202,19 @@ export const App: React.FC = () => {
                 durationH={durationH}
                 curveParams={curveParams}
                 onLoaded={handleIdLoaded}
+              />
+            </div>
+
+            <div className="p-4">
+              <Mc3ResponsePanel
+                apiBaseUrl={API_BASE_URL}
+                rainfallMm={rainfallMm}
+                durationH={durationH}
+                clickedPos={clickedPos}
+                roads={roads}
+                evacPlan={evacPlan}
+                onRoadsLoaded={setRoads}
+                onEvacLoaded={setEvacPlan}
               />
             </div>
 

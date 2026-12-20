@@ -5,6 +5,7 @@ import {
   Tooltip,
   GeoJSON,
   CircleMarker,
+  Polyline,
   useMap,
   useMapEvents,
 } from 'react-leaflet';
@@ -12,6 +13,7 @@ import type { GeoJsonObject } from 'geojson';
 import { Crosshair, RotateCcw } from 'lucide-react';
 import { RiskTier } from '../types/corridor';
 import type { GsiFeature } from './GsiSlideSearch';
+import type { EvacuationPlan, RoadRiskItem } from './Mc3ResponsePanel';
 
 export const TIER_COLORS: Record<RiskTier, string> = {
   VERY_LOW: '#38BDF8',
@@ -32,6 +34,8 @@ interface ChamoliMapProps {
   clickedPos: [number, number] | null;
   clickedTier: RiskTier | null;
   focusRequest: { lat: number; lng: number; zoom: number; seq: number } | null;
+  roads?: RoadRiskItem[];
+  evacPlan?: EvacuationPlan | null;
   onMapClick: (lat: number, lng: number, label?: string) => void;
 }
 
@@ -65,6 +69,8 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
   clickedPos,
   clickedTier,
   focusRequest,
+  roads = [],
+  evacPlan = null,
   onMapClick,
 }) => {
   const [basemap, setBasemap] = useState<'dark' | 'satellite' | 'street'>('dark');
@@ -275,6 +281,49 @@ export const ChamoliMap: React.FC<ChamoliMapProps> = ({
               </CircleMarker>
             );
           })}
+
+        {roads.map((road) => (
+          <Polyline
+            key={road.id}
+            positions={road.coords}
+            pathOptions={{
+              color:
+                road.status === 'CLOSE'
+                  ? '#F43F5E'
+                  : road.status === 'CAUTION'
+                    ? '#FBBF24'
+                    : '#2DD4BF',
+              weight: 4,
+              opacity: 0.9,
+            }}
+          >
+            <Tooltip sticky>
+              <div className="text-[11px] font-sans">
+                <strong>{road.name}</strong> — {road.status} (max {road.max_risk.toFixed(2)})
+              </div>
+            </Tooltip>
+          </Polyline>
+        ))}
+
+        {evacPlan && (
+          <>
+            <Polyline
+              positions={evacPlan.route.coords}
+              pathOptions={{ color: '#38BDF8', weight: 4.5, dashArray: '8, 6', opacity: 0.95 }}
+            />
+            <CircleMarker
+              center={[evacPlan.shelter.lat, evacPlan.shelter.lng]}
+              radius={8}
+              pathOptions={{ color: '#FFFFFF', weight: 2, fillColor: '#2DD4BF', fillOpacity: 1 }}
+            >
+              <Tooltip permanent direction="top" offset={[0, -8]}>
+                <span className="text-[10px] font-sans font-semibold">
+                  Shelter: {evacPlan.shelter.name}
+                </span>
+              </Tooltip>
+            </CircleMarker>
+          </>
+        )}
 
         {clickedPos && (
           <CircleMarker
