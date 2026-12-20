@@ -14,11 +14,19 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mc3_store import MC3Store, RateLimiter
+from routing_data import evaluate_roads, plan_evacuation_route
+import sys; sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mc3_store import MC3Store, RateLimiter
+from routing_data import evaluate_roads, plan_evacuation_route
 
 import geopandas as gpd
 import joblib
@@ -344,6 +352,8 @@ class RasterStore:
 
 
 STORE: RasterStore | None = None
+MC3: MC3Store | None = None
+LIMITER = RateLimiter()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -353,17 +363,89 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
         self.wfile.write(body)
 
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.end_headers()
+
+    def _check_rate_limit(self, scope: str) -> bool:
+        key = f"{self.address_string()}:{scope}"
+        allowed, retry = LIMITER.allow(key)
+        if not allowed:
+            self._send_json(
+                429,
+                {
+                    "error": "Rate limit exceeded. Try again shortly.",
+                    "retry_after_s": retry,
+                },
+            )
+            return False
+        return True
+
+    def _read_json(self) -> dict[str, Any] | None:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 3 * 1024 * 1024:
+                return None
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except (ValueError, json.JSONDecodeError):
+            return None
+
+    def _require_role(
+        self, allowed_roles: set[str], action: str, target: str
+    ) -> dict[str, Any] | None:
+        assert MC3 is not None
+        user = MC3.verify_token(self.headers.get("Authorization"))
+        if not user:
+            self._send_json(401, {"error": "Authentication required (Bearer token)."})
+            return None
+        if user.get("role") not in allowed_roles:
+            MC3.log_audit(user["sub"], user["role"], action, target, "DENIED_403")
+            self._send_json(
+                403,
+                {"error": f"Forbidden: role '{user['role']}' cannot access {target}."},
+            )
+            return None
+        return user
+
+    def _dynamic_sampler(self, duration_h: int, rain_mm: float):
+        assert STORE is not None
+        alpha_val = (
+            float(STORE.id_curve_data.get("alpha", 2.034))
+            if STORE.id_curve_data
+            else 2.034
+        )
+        beta_val = (
+            float(STORE.id_curve_data.get("beta", 0.303))
+            if STORE.id_curve_data
+            else 0.303
+        )
+
+        def _sample(la: float, ln: float) -> float | None:
+            res = STORE.query(la, ln)
+            if res.get("status") != "valid" or res.get("score") is None:
+                return None
+            trig = compute_rainfall_trigger(
+                float(res["score"]),
+                0.0,
+                0.0,
+                0.0,
+                STORE.thresholds_mm,
+                duration_h=duration_h,
+                rain_mm=rain_mm,
+                alpha=alpha_val,
+                beta=beta_val,
+            )
+            return float(trig["dynamic_score"])
+
+        return _sample
 
     def do_GET(self) -> None:
         parsed = urlparse(self.path)
@@ -476,6 +558,175 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, result)
             return
 
+        if parsed.path == "/api/auth/me":
+            user = self._require_role({"admin", "officer", "citizen"}, "ME", "/api/auth/me")
+            if user:
+                self._send_json(
+                    200,
+                    {"username": user["sub"], "role": user["role"], "name": user.get("name")},
+                )
+            return
+
+        if parsed.path == "/api/subscriptions":
+            user = self._require_role({"admin", "officer"}, "LIST_SUBS", "/api/subscriptions")
+            if user and MC3:
+                self._send_json(200, {"subscriptions": MC3.list_subscriptions()})
+            return
+
+        if parsed.path == "/api/alerts":
+            user = self._require_role({"admin", "officer", "citizen"}, "LIST_ALERTS", "/api/alerts")
+            if user and MC3:
+                self._send_json(200, {"alerts": MC3.list_alerts()})
+            return
+
+        if parsed.path == "/api/incidents":
+            user = self._require_role({"admin", "officer"}, "LIST_INCIDENTS", "/api/incidents")
+            if user and MC3:
+                self._send_json(200, {"incidents": MC3.list_incidents()})
+            return
+
+        if parsed.path == "/api/audit-logs":
+            user = self._require_role({"admin"}, "VIEW_AUDIT", "/api/audit-logs")
+            if user and MC3:
+                self._send_json(200, {"logs": MC3.list_audit_logs()})
+            return
+
+        if parsed.path == "/api/roads/risk":
+            if not self._check_rate_limit("roads"):
+                return
+            params = parse_qs(parsed.query)
+            try:
+                d_h = int(float(params.get("duration_h", ["24"])[0]))
+                r_mm = max(0.0, min(250.0, float(params.get("rain_mm", ["0"])[0])))
+            except ValueError:
+                self._send_json(400, {"error": "Invalid numeric duration_h or rain_mm."})
+                return
+            if d_h not in (24, 48, 72):
+                self._send_json(400, {"error": "duration_h must be 24, 48, or 72."})
+                return
+            roads = evaluate_roads(self._dynamic_sampler(d_h, r_mm))
+            self._send_json(200, {"duration_h": d_h, "rain_mm": r_mm, "roads": roads})
+            return
+
+        if parsed.path == "/api/evacuation/route":
+            if not self._check_rate_limit("route"):
+                return
+            params = parse_qs(parsed.query)
+            try:
+                lat = float(params["lat"][0])
+                lng = float(params["lng"][0])
+                d_h = int(float(params.get("duration_h", ["24"])[0]))
+                r_mm = max(0.0, min(250.0, float(params.get("rain_mm", ["0"])[0])))
+            except (KeyError, ValueError, IndexError):
+                self._send_json(400, {"error": "Provide numeric lat and lng."})
+                return
+            if not (-90.0 <= lat <= 90.0 and -180.0 <= lng <= 180.0):
+                self._send_json(400, {"error": "lat/lng out of valid WGS84 range."})
+                return
+            if d_h not in (24, 48, 72):
+                self._send_json(400, {"error": "duration_h must be 24, 48, or 72."})
+                return
+            plan = plan_evacuation_route(lat, lng, self._dynamic_sampler(d_h, r_mm))
+            self._send_json(200, plan)
+            return
+
+        self._send_json(404, {"error": "Not found"})
+
+    def do_POST(self) -> None:
+        parsed = urlparse(self.path)
+        assert MC3 is not None
+
+        if parsed.path == "/api/auth/login":
+            if not self._check_rate_limit("login"):
+                return
+            body = self._read_json()
+            if not body:
+                self._send_json(400, {"error": "Invalid JSON body."})
+                return
+            auth = MC3.authenticate(str(body.get("username", "")), str(body.get("password", "")))
+            if not auth:
+                self._send_json(401, {"error": "Invalid username or password."})
+                return
+            self._send_json(200, auth)
+            return
+
+        if parsed.path == "/api/subscriptions":
+            if not self._check_rate_limit("subscriptions"):
+                return
+            user = self._require_role(
+                {"admin", "officer", "citizen"}, "SUBSCRIBE", "/api/subscriptions"
+            )
+            if not user:
+                return
+            body = self._read_json() or {}
+            try:
+                sub = MC3.add_subscription(
+                    str(body.get("village", "")),
+                    float(body.get("lat", 0)),
+                    float(body.get("lng", 0)),
+                    str(body.get("channel", "app")),
+                    str(body.get("contact", "")),
+                    user["sub"],
+                )
+            except (ValueError, TypeError) as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            MC3.log_audit(user["sub"], user["role"], "CREATE_SUB", sub["village"], "OK")
+            self._send_json(201, sub)
+            return
+
+        if parsed.path == "/api/alerts/dispatch":
+            if not self._check_rate_limit("alerts"):
+                return
+            user = self._require_role(
+                {"admin", "officer"}, "DISPATCH_ALERT", "/api/alerts/dispatch"
+            )
+            if not user:
+                return
+            body = self._read_json() or {}
+            try:
+                alert = MC3.dispatch_alert(
+                    str(body.get("village", "")),
+                    float(body.get("lat", 30.40)),
+                    float(body.get("lng", 79.32)),
+                    str(body.get("risk_level", "HIGH")),
+                    float(body.get("rain_mm", 0)),
+                    int(body.get("duration_h", 24)),
+                    str(body.get("message", "Landslide risk elevated. Stay alert.")),
+                    user["sub"],
+                )
+            except (ValueError, TypeError) as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            MC3.log_audit(user["sub"], user["role"], "DISPATCH_ALERT", alert["village"], "OK")
+            self._send_json(201, alert)
+            return
+
+        if parsed.path == "/api/incidents":
+            if not self._check_rate_limit("incidents"):
+                return
+            user = self._require_role(
+                {"admin", "officer", "citizen"}, "REPORT_INCIDENT", "/api/incidents"
+            )
+            if not user:
+                return
+            body = self._read_json() or {}
+            try:
+                inc = MC3.create_incident(
+                    str(body.get("title", "")),
+                    str(body.get("description", "")),
+                    float(body.get("lat", 30.40)),
+                    float(body.get("lng", 79.32)),
+                    user["sub"],
+                    body.get("photo_base64"),
+                )
+            except (ValueError, TypeError) as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            MC3.log_audit(user["sub"], user["role"], "REPORT_INCIDENT", inc["title"], "OK")
+            self._send_json(201, inc)
+            return
+
         self._send_json(404, {"error": "Not found"})
 
     def log_message(self, format: str, *args: Any) -> None:
@@ -487,8 +738,10 @@ class ReusableThreadingHTTPServer(ThreadingHTTPServer):
 
 
 def main() -> None:
-    global STORE
+    global STORE, MC3
     STORE = RasterStore()
+    MC3 = MC3Store()
+    print("Initialized MC-3 SQLite store + rate limiter.", flush=True)
     print(f"Loaded susceptibility raster: {SUSCEPTIBILITY_PATH.name}", flush=True)
     print(f"Loaded predictor rasters: {len(STORE.pred_ds)} -> {list(STORE.pred_ds.keys())}", flush=True)
     server = ReusableThreadingHTTPServer((HOST, PORT), Handler)

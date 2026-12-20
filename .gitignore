@@ -1,0 +1,7 @@
+.env
+node_modules/
+dist/
+__pycache__/
+*.pyc
+data/processed/lrss_mc3.db
+data/uploads/
